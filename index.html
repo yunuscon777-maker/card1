@@ -1,0 +1,3299 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Create Cart - Yapımcı Edition</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0f1d;
+            color: #f3f4f6;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* TIKLAMA EFEKTİ */
+        .click-effect {
+            position: fixed;
+            pointer-events: none;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(251, 191, 36, 0.8), transparent);
+            transform: translate(-50%, -50%) scale(0);
+            animation: clickAnim 0.6s ease-out forwards;
+            z-index: 99999;
+        }
+        @keyframes clickAnim {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(4); opacity: 0; }
+        }
+
+        /* TOAST MESAJI - ORTADA */
+        #game-toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff;
+            padding: 30px 40px;
+            border-radius: 16px;
+            display: none;
+            z-index: 10001;
+            text-align: center;
+            min-width: 300px;
+            max-width: 90%;
+            border: 2px solid #fbbf24;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+        }
+        #game-toast .toast-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+        #game-toast .toast-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        #game-toast .toast-btn {
+            background: linear-gradient(90deg, #fbbf24, #d97706);
+            color: #000;
+            border: none;
+            padding: 10px 40px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        #game-toast .toast-btn:hover {
+            transform: scale(1.05);
+        }
+        #game-toast.error {
+            border-color: #ef4444;
+        }
+        #game-toast.error .toast-btn {
+            background: linear-gradient(90deg, #ef4444, #dc2626);
+            color: #fff;
+        }
+
+        /* SPLASH EKRANI */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(-45deg, #0a0f1d, #1a0a2e, #0d1b2a, #1b0a2e);
+            background-size: 400% 400%;
+            animation: animatedBg 8s ease infinite;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 20px;
+            text-align: center;
+        }
+        @keyframes animatedBg {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .splash-logo {
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 30px rgba(251, 191, 36, 0.8), 0 0 60px rgba(251, 191, 36, 0.4);
+            letter-spacing: clamp(5px, 2vw, 10px);
+            animation: pulseGlow 2s infinite alternate;
+            z-index: 10;
+        }
+        .splash-logo span { color: #fbbf24; }
+
+        .splash-sub {
+            font-size: clamp(0.8rem, 2vw, 1.2rem);
+            color: #9ca3af;
+            margin-top: 10px;
+            letter-spacing: 4px;
+            z-index: 10;
+        }
+
+        @keyframes pulseGlow {
+            0% { transform: scale(0.95); filter: drop-shadow(0 0 10px #fbbf24); }
+            100% { transform: scale(1.05); filter: drop-shadow(0 0 40px #fbbf24); }
+        }
+
+        .enter-btn {
+            background: linear-gradient(90deg, #fbbf24, #d97706);
+            color: #000;
+            border: none;
+            padding: clamp(14px, 3vw, 18px) clamp(30px, 8vw, 60px);
+            font-size: clamp(1rem, 3vw, 1.5rem);
+            font-weight: 800;
+            cursor: pointer;
+            border-radius: 50px;
+            box-shadow: 0 10px 30px rgba(251, 191, 36, 0.4);
+            transition: 0.3s;
+            z-index: 10;
+            margin-top: 30px;
+            letter-spacing: 2px;
+            touch-action: manipulation;
+        }
+        .enter-btn:hover,
+        .enter-btn:active {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(251, 191, 36, 0.6);
+        }
+
+        .splash-animals {
+            display: flex;
+            gap: clamp(15px, 3vw, 30px);
+            margin-bottom: 20px;
+            z-index: 10;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .splash-animals span {
+            font-size: clamp(2rem, 5vw, 3rem);
+            animation: floatAnimal 3s infinite ease-in-out;
+        }
+        .splash-animals span:nth-child(2) { animation-delay: 0.5s; }
+        .splash-animals span:nth-child(3) { animation-delay: 1s; }
+        .splash-animals span:nth-child(4) { animation-delay: 1.5s; }
+        .splash-animals span:nth-child(5) { animation-delay: 2s; }
+        .splash-animals span:nth-child(6) { animation-delay: 2.5s; }
+
+        @keyframes floatAnimal {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        #splash-online {
+            margin-top: 20px;
+            color: #a855f7;
+            font-weight: bold;
+            font-size: clamp(0.8rem, 2vw, 1.1rem);
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 25px;
+            border-radius: 20px;
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            z-index: 10;
+        }
+
+        /* MOBİL MENÜ */
+        .menu-toggle {
+            display: none;
+            background: transparent;
+            border: none;
+            color: #fbbf24;
+            font-size: 1.8rem;
+            cursor: pointer;
+            padding: 10px;
+            z-index: 100;
+        }
+
+        /* YAN MENÜ */
+        #side-menu {
+            width: 290px;
+            background: linear-gradient(180deg, #111827, #0d1520);
+            border-right: 3px solid #fbbf24;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 0;
+            overflow-y: auto;
+            box-shadow: 4px 0 30px rgba(0, 0, 0, 0.6);
+            transition: transform 0.3s ease;
+            flex-shrink: 0;
+            z-index: 50;
+        }
+        #side-menu::-webkit-scrollbar {
+            width: 4px;
+        }
+        #side-menu::-webkit-scrollbar-thumb {
+            background: #fbbf24;
+            border-radius: 10px;
+        }
+
+        .menu-title {
+            font-size: clamp(1.2rem, 2.5vw, 2rem);
+            font-weight: 900;
+            color: #fbbf24;
+            text-align: center;
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+            padding: 0 10px;
+        }
+        .menu-title span { color: #fff; }
+
+        .menu-btn {
+            background: transparent;
+            color: #9ca3af;
+            border: none;
+            padding: clamp(10px, 1.5vw, 14px) clamp(12px, 2vw, 20px);
+            text-align: left;
+            font-size: clamp(0.8rem, 1.2vw, 1rem);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+            margin: 2px clamp(5px, 1vw, 10px);
+            border-radius: 8px;
+            touch-action: manipulation;
+            white-space: nowrap;
+        }
+        .menu-btn:hover,
+        .menu-btn:active {
+            color: #fff;
+            background: rgba(251, 191, 36, 0.1);
+            border-left-color: #fbbf24;
+            transform: translateX(5px);
+        }
+        .menu-btn.active {
+            color: #fff;
+            background: rgba(251, 191, 36, 0.15);
+            border-left-color: #fbbf24;
+        }
+
+        /* ANA İÇERİK */
+        #main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            background: #0a0f1d;
+            min-width: 0;
+        }
+        #main-content::-webkit-scrollbar {
+            width: 4px;
+        }
+        #main-content::-webkit-scrollbar-thumb {
+            background: #fbbf24;
+            border-radius: 10px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: clamp(10px, 2vw, 15px) clamp(15px, 3vw, 30px);
+            background: linear-gradient(90deg, #111827, #1a0a2e);
+            border-bottom: 2px solid rgba(251, 191, 36, 0.2);
+            flex-wrap: wrap;
+            gap: 10px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        #page-title {
+            color: #fbbf24;
+            font-size: clamp(1rem, 2vw, 1.4rem);
+            text-shadow: 0 0 10px rgba(251, 191, 36, 0.2);
+        }
+        .status-panel {
+            display: flex;
+            gap: clamp(10px, 2vw, 20px);
+            font-size: clamp(0.8rem, 1.5vw, 1.2rem);
+            font-weight: bold;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .status-panel span {
+            background: rgba(0, 0, 0, 0.3);
+            padding: clamp(3px, 0.5vw, 5px) clamp(8px, 1.5vw, 15px);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .content-panel {
+            display: none;
+            padding: clamp(15px, 3vw, 25px);
+            animation: fadeIn 0.4s ease;
+        }
+        .content-panel.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* KARTLAR */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 20vw, 170px), 1fr));
+            gap: clamp(10px, 2vw, 20px);
+        }
+
+        .card {
+            border-radius: 14px;
+            padding: clamp(10px, 1.5vw, 15px);
+            text-align: center;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            border: 2px solid transparent;
+            transition: 0.3s;
+            cursor: pointer;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        .card:active {
+            transform: scale(0.97);
+        }
+
+        /* NADİRLİK RENKLERİ */
+        .card.gizemli {
+            background: linear-gradient(135deg, #111827, #374151);
+            border-color: #fbbf24;
+            animation: gizemliGlow 2s infinite alternate;
+        }
+        .card.gizemli .card-emoji-container {
+            border-color: #fbbf24;
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+        }
+
+        .card.egzotik {
+            background: linear-gradient(45deg, #ec4899, #8b5cf6, #06b6d4);
+            background-size: 200% 200%;
+            border-color: #ec4899;
+            animation: egzotikGlow 3s linear infinite;
+        }
+        .card.egzotik .card-emoji-container {
+            border-color: #ec4899;
+            box-shadow: 0 0 20px rgba(236, 72, 153, 0.3);
+        }
+
+        .card.efsanevi {
+            background: linear-gradient(135deg, #ef4444, #991b1b);
+            border-color: #ef4444;
+            animation: efsaneviGlow 1.5s infinite alternate;
+        }
+        .card.efsanevi .card-emoji-container {
+            border-color: #ef4444;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
+        }
+
+        .card.nadir {
+            background: linear-gradient(135deg, #a855f7, #6b21a8);
+            border-color: #a855f7;
+            animation: nadirGlow 1.5s infinite alternate;
+        }
+        .card.nadir .card-emoji-container {
+            border-color: #a855f7;
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.3);
+        }
+
+        .card.siradan {
+            background: linear-gradient(135deg, #4b5563, #1f2937);
+            border-color: #9ca3af;
+            animation: siradanGlow 2s infinite alternate;
+        }
+        .card.siradan .card-emoji-container {
+            border-color: #9ca3af;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes gizemliGlow {
+            0% { box-shadow: 0 0 15px #000, inset 0 0 15px #fbbf24; border-color: #fbbf24; }
+            100% { box-shadow: 0 0 25px #111827, inset 0 0 25px #d97706; border-color: #d97706; }
+        }
+        @keyframes egzotikGlow {
+            0% { background-position: 0% 50%; box-shadow: 0 0 15px #ec4899; }
+            50% { background-position: 100% 50%; box-shadow: 0 0 25px #06b6d4; }
+            100% { background-position: 0% 50%; box-shadow: 0 0 15px #ec4899; }
+        }
+        @keyframes efsaneviGlow {
+            0% { box-shadow: 0 0 12px rgba(239, 68, 68, 0.6); border-color: #ef4444; }
+            100% { box-shadow: 0 0 25px rgba(239, 68, 68, 1); border-color: #f87171; }
+        }
+        @keyframes nadirGlow {
+            0% { box-shadow: 0 0 12px rgba(168, 85, 247, 0.6); border-color: #a855f7; }
+            100% { box-shadow: 0 0 25px rgba(168, 85, 247, 1); border-color: #c084fc; }
+        }
+        @keyframes siradanGlow {
+            0% { box-shadow: 0 0 8px rgba(255, 255, 255, 0.1); border-color: #4b5563; }
+            100% { box-shadow: 0 0 15px rgba(255, 255, 255, 0.3); border-color: #9ca3af; }
+        }
+
+        .card-emoji-container {
+            width: clamp(55px, 10vw, 75px);
+            height: clamp(55px, 10vw, 75px);
+            margin: clamp(8px, 1vw, 12px) auto;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(2rem, 4vw, 3rem);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+            transition: 0.3s;
+        }
+
+        .card-tag {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 0.55rem;
+            padding: 2px 6px;
+            font-weight: 900;
+            border-radius: 4px;
+            text-transform: uppercase;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-stats {
+            display: flex;
+            justify-content: space-around;
+            font-weight: bold;
+            font-size: clamp(0.7rem, 1vw, 0.85rem);
+            margin-top: 5px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 5px;
+        }
+        .stat-atk { color: #f87171; }
+        .stat-def { color: #60a5fa; }
+
+        .btn-action {
+            width: 100%;
+            background: #fbbf24;
+            color: #000;
+            border: none;
+            padding: clamp(8px, 1.2vw, 10px);
+            margin-top: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: 0.3s;
+            font-size: clamp(0.7rem, 1vw, 0.9rem);
+            touch-action: manipulation;
+        }
+        .btn-action:active {
+            transform: scale(0.95);
+        }
+
+        /* DİĞER STİLLER */
+        .egg-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(clamp(130px, 20vw, 160px), 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .egg-card {
+            background: #1f293d;
+            padding: 20px;
+            text-align: center;
+            border-radius: 12px;
+            border: 2px solid #374151;
+            transition: 0.3s;
+        }
+        .egg-card:hover { transform: translateY(-3px); border-color: #fbbf24; }
+
+        .incubator-box {
+            background: #1f293d;
+            border: 2px dashed #06b6d4;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 120px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .chat-box {
+            background: #090d16;
+            border: 1px solid #233554;
+            border-radius: 8px;
+            height: 130px;
+            overflow-y: auto;
+            padding: 10px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 0.85rem;
+        }
+        .chat-msg { margin: 2px 0; line-height: 1.4; padding: 2px 8px; border-radius: 4px; }
+        .chat-msg.me { color: #fbbf24; font-weight: bold; background: rgba(251, 191, 36, 0.1); }
+        .chat-msg.them { color: #c084fc; }
+        .chat-msg.system { color: #06b6d4; font-style: italic; }
+        .chat-msg.admin-banner { color: #fbbf24; font-weight: bold; background: rgba(251, 191, 36, 0.15); border: 1px solid #fbbf24; }
+        .chat-msg.yapimci { color: #fbbf24; font-weight: 900; background: rgba(251, 191, 36, 0.25); border: 2px solid #fbbf24; text-shadow: 0 0 10px #fbbf24; }
+
+        .trade-layout {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 25px;
+        }
+        @media (max-width: 768px) {
+            .trade-layout { grid-template-columns: 1fr; }
+            .market-split-layout { grid-template-columns: 1fr; }
+            .battle-arena-grid { grid-template-columns: 1fr; gap: 10px; }
+        }
+
+        .lobby-players {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 450px;
+            overflow-y: auto;
+        }
+        .lobby-player-card {
+            background: #1f2937;
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 5px solid #06b6d4;
+            transition: 0.3s;
+        }
+        .lobby-player-card:hover { transform: translateX(5px); }
+
+        .trade-desk-panel {
+            background: #1f293d;
+            border-radius: 14px;
+            padding: 20px;
+            border: 2px solid #1f2937;
+        }
+        .multi-slot-container {
+            display: flex;
+            gap: 10px;
+            background: #0b0f19;
+            padding: 12px;
+            min-height: 90px;
+            border-radius: 8px;
+            border: 1px dashed #06b6d4;
+            overflow-x: auto;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .trade-inventory-pool {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 10px;
+            max-height: 140px;
+            overflow-y: auto;
+            background: #111827;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .mini-trade-card {
+            background: #1f2937;
+            border-radius: 6px;
+            padding: 5px;
+            text-align: center;
+            font-size: 0.75rem;
+            cursor: pointer;
+            border: 1px solid #4b5563;
+            min-width: 65px;
+            transition: 0.3s;
+        }
+        .mini-trade-card:hover { border-color: #fbbf24; transform: scale(1.05); }
+
+        .global-chat-layout {
+            max-width: 650px;
+            margin: 0 auto;
+            background: #1f293d;
+            padding: 20px;
+            border-radius: 14px;
+            border: 2px solid #233554;
+        }
+        .global-chat-box {
+            background: #090d16;
+            border: 1px solid #1f2937;
+            border-radius: 8px;
+            height: 350px;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        .global-input-area {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .global-input-area input {
+            flex: 1;
+            background: #070a13;
+            border: 2px solid #374151;
+            border-radius: 8px;
+            color: white;
+            padding: 12px;
+            font-weight: bold;
+            min-width: 150px;
+            transition: 0.3s;
+        }
+        .global-input-area input:focus {
+            border-color: #fbbf24;
+            outline: none;
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.1);
+        }
+        .global-input-area button {
+            background: #fbbf24;
+            color: black;
+            border: none;
+            padding: 0 25px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .global-input-area button:hover { transform: scale(1.05); }
+
+        .profile-wrapper { max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+        .profile-card {
+            background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+            border: 2px solid #fbbf24;
+            border-radius: 20px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            animation: gizemliGlow 2s infinite alternate;
+        }
+        .profile-card .yapimci-badge {
+            background: linear-gradient(90deg, #fbbf24, #d97706);
+            color: #000;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 900;
+            font-size: 1.1rem;
+            margin-top: 5px;
+            border: 2px solid #fff;
+        }
+        .profile-card .ban-yetki {
+            color: #ef4444;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .avatar-container {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+        .avatar-view {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: #1d4ed8;
+            border: 4px solid #fbbf24;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3.5rem;
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(251, 191, 36, 0.4);
+            transition: 0.3s;
+        }
+        .avatar-view:hover { transform: scale(1.05); border-color: #fbbf24; }
+        .crown-icon {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3.5rem;
+            z-index: 2;
+            filter: drop-shadow(0 0 20px rgba(251, 191, 36, 0.8));
+        }
+
+        .profile-input-group { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; text-align: center; }
+        .profile-input-group input[type="text"] {
+            background: #070a13;
+            color: white;
+            border: 2px solid #374151;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 1rem;
+            text-align: center;
+            font-weight: bold;
+            outline: none;
+        }
+        .profile-input-group input[type="text"]:focus { border-color: #fbbf24; }
+        .file-upload-btn {
+            background: #374151;
+            color: #fff;
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-block;
+            transition: 0.2s;
+            border: 1px solid #4b5563;
+        }
+        .file-upload-btn:hover { background: #4b5563; color: #fbbf24; }
+
+        .btn-reset {
+            background: linear-gradient(90deg, #ef4444, #b91c1c);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            margin-top: 15px;
+            transition: 0.2s;
+            width: 100%;
+        }
+        .btn-reset:hover { transform: scale(1.02); }
+
+        .battle-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            max-width: 700px;
+            margin: 0 auto;
+            background: #1f293d;
+            border-radius: 16px;
+            padding: 25px;
+            border: 2px solid #233554;
+        }
+        .battle-arena-grid {
+            display: grid;
+            grid-template-columns: 1fr 0.3fr 1fr;
+            align-items: center;
+            text-align: center;
+            background: #090d16;
+            padding: 20px;
+            border-radius: 12px;
+            min-height: 180px;
+            margin: 15px 0;
+        }
+        .battle-slot {
+            background: #1f2937;
+            border: 2px dashed #4b5563;
+            border-radius: 10px;
+            min-height: 130px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 10px;
+        }
+
+        .album-section {
+            margin-bottom: 35px;
+            background: rgba(31, 41, 55, 0.3);
+            padding: 20px;
+            border-radius: 12px;
+        }
+        .album-section h4 {
+            margin-top: 0;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #374151;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+        }
+
+        .scratch-container {
+            background: #1f293d;
+            border-radius: 16px;
+            padding: 35px;
+            max-width: 500px;
+            margin: 0 auto;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        .scratch-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+        .scratch-cell {
+            height: 100px;
+            background: #374151;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.2rem;
+            cursor: pointer;
+            border: 3px solid #4b5563;
+            transition: 0.3s;
+        }
+        .scratch-cell:hover { transform: scale(1.05); border-color: #fbbf24; }
+        .scratch-cell.scratched { background: #111827; border-color: #fbbf24; }
+        .cooldown-overlay {
+            font-size: 1.3rem;
+            color: #ef4444;
+            font-weight: bold;
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(239, 68, 68, 0.1);
+            border-radius: 8px;
+            border: 1px dashed #ef4444;
+        }
+
+        .leaderboard-list {
+            background: #090d16;
+            border-radius: 12px;
+            padding: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #233554;
+        }
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            border-bottom: 1px solid #1f2937;
+            transition: 0.3s;
+        }
+        .leaderboard-item:hover { background: rgba(255, 255, 255, 0.02); }
+        .leaderboard-item:last-child { border-bottom: none; }
+        .leaderboard-item .rank { color: #fbbf24; font-weight: bold; font-size: 1.1rem; min-width: 40px; }
+        .leaderboard-item .name { flex: 1; margin-left: 10px; font-weight: bold; }
+        .leaderboard-item .score { color: #06b6d4; font-weight: bold; }
+        .leaderboard-item.me { background: rgba(251, 191, 36, 0.1); border-radius: 8px; border-left: 4px solid #fbbf24; }
+
+        .music-control {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #374151;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: #fbbf24;
+            transition: 0.3s;
+        }
+        .music-control:hover { background: rgba(251, 191, 36, 0.2); transform: scale(1.1); }
+
+        .ban-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            font-weight: bold;
+            margin-left: 5px;
+            transition: 0.3s;
+        }
+        .ban-btn:hover { background: #dc2626; transform: scale(1.05); }
+
+        .market-split-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 20px;
+        }
+        .market-sell-box {
+            background: #1f293d;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #233554;
+        }
+        .modern-price-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #090d16;
+            border: 2px solid #374151;
+            border-radius: 12px;
+            padding: 5px;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .modern-price-btn {
+            background: #1f2937;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .modern-price-btn:hover { background: #fbbf24; color: black; }
+
+        .modern-price-input {
+            flex: 1;
+            background: transparent;
+            color: white;
+            border: none;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            width: 60px;
+            outline: none;
+        }
+
+        .trade-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .btn-confirm {
+            flex: 1;
+            background: #10b981;
+            color: white;
+            padding: 12px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            min-width: 100px;
+            transition: 0.3s;
+        }
+        .btn-confirm:hover { transform: scale(1.02); }
+        .btn-cancel {
+            flex: 1;
+            background: #ef4444;
+            color: white;
+            padding: 12px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            min-width: 100px;
+            transition: 0.3s;
+        }
+        .btn-cancel:hover { transform: scale(1.02); }
+
+        .slot-title { font-size: 0.9rem; color: #9ca3af; font-weight: bold; margin-bottom: 5px; }
+
+        .achievement-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .achievement-card {
+            background: #1f2937;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid #374151;
+            transition: 0.3s;
+        }
+        .achievement-card:hover { transform: translateY(-3px); }
+        .achievement-card.unlocked { border-color: #fbbf24; background: rgba(251, 191, 36, 0.1); }
+        .achievement-card .ach-icon { font-size: 2.5rem; }
+        .achievement-card .ach-name { font-weight: bold; margin-top: 5px; }
+        .achievement-card .ach-desc { font-size: 0.8rem; color: #9ca3af; }
+        .achievement-card .ach-reward { color: #fbbf24; font-weight: bold; font-size: 0.8rem; }
+
+        .player-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .player-table th,
+        .player-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #1f2937;
+        }
+        .player-table th { background: #1f2937; color: #fbbf24; }
+        .player-table tr:hover { background: rgba(255, 255, 255, 0.02); }
+        .player-table .status-online { color: #10b981; }
+        .player-table .status-offline { color: #ef4444; }
+
+        /* POSEIDON EVENT */
+        .poseidon-panel {
+            background: linear-gradient(135deg, #0a1a3a, #0d2b4a);
+            border: 2px solid #06b6d4;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .poseidon-panel::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 40%, rgba(6, 182, 212, 0.1), transparent 60%);
+            animation: waveMove 8s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes waveMove {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(10%, 5%) scale(1.1); }
+        }
+
+        .poseidon-title {
+            color: #06b6d4;
+            font-size: 1.8rem;
+            text-shadow: 0 0 30px rgba(6, 182, 212, 0.4);
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+        .poseidon-card {
+            background: linear-gradient(135deg, #0a1a3a, #0d2b4a);
+            border: 3px solid #06b6d4;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(6, 182, 212, 0.2);
+            position: relative;
+            z-index: 1;
+            max-width: 300px;
+            margin: 20px auto;
+        }
+        .poseidon-card .card-emoji-container {
+            border-color: #06b6d4;
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.4);
+            background: rgba(6, 182, 212, 0.1);
+            width: 100px;
+            height: 100px;
+            font-size: 4rem;
+        }
+
+        .chest-container {
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid #fbbf24;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            margin-top: 20px;
+            position: relative;
+            z-index: 1;
+        }
+        .chest-container .chest-icon {
+            font-size: 4rem;
+            cursor: pointer;
+            transition: 0.3s;
+            display: inline-block;
+        }
+        .chest-container .chest-icon:hover,
+        .chest-container .chest-icon:active {
+            transform: scale(1.1) rotate(-10deg);
+        }
+        .chest-container .chest-price {
+            color: #fbbf24;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .wave-divider {
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #06b6d4, transparent);
+            margin: 10px 0;
+            animation: waveDivider 3s ease-in-out infinite;
+        }
+        @keyframes waveDivider {
+            0%, 100% { opacity: 0.3; transform: scaleX(0.8); }
+            50% { opacity: 1; transform: scaleX(1); }
+        }
+
+        /* MOBİL */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .menu-toggle { display: block; }
+            #side-menu {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 280px;
+                height: 100vh;
+                transform: translateX(-100%);
+                z-index: 1000;
+                border-right: 3px solid #fbbf24;
+                box-shadow: 4px 0 40px rgba(0, 0, 0, 0.8);
+            }
+            #side-menu.open { transform: translateX(0); }
+            #side-menu .menu-title { font-size: 1.5rem; padding-top: 20px; }
+            .menu-btn { font-size: 0.9rem; padding: 12px 16px; white-space: normal; }
+
+            header { padding: 10px 15px; }
+            .status-panel { font-size: 0.75rem; gap: 8px; }
+            .status-panel span { padding: 3px 10px; }
+            #page-title { font-size: 0.9rem; }
+            .content-panel { padding: 12px; }
+            .card-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+
+            .trade-layout { grid-template-columns: 1fr; }
+            .market-split-layout { grid-template-columns: 1fr; }
+            .battle-arena-grid { grid-template-columns: 1fr; gap: 10px; }
+
+            .splash-logo { font-size: 2.5rem; }
+            .splash-animals span { font-size: 2rem; }
+
+            .global-chat-box { height: 250px; }
+            .profile-card { padding: 20px; }
+            .scratch-grid .scratch-cell { height: 80px; font-size: 1.8rem; }
+            .egg-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+            .leaderboard-item { font-size: 0.8rem; padding: 8px 10px; }
+            .player-table th, .player-table td { padding: 6px 8px; font-size: 0.75rem; }
+            .player-table .ban-btn { font-size: 0.6rem; padding: 3px 6px; }
+            .modern-price-control { flex-wrap: wrap; gap: 5px; }
+            .modern-price-btn { width: 35px; height: 35px; font-size: 1rem; }
+            .modern-price-input { font-size: 1rem; width: 50px; }
+            .global-input-area { flex-wrap: wrap; }
+            .global-input-area input { min-width: 100px; font-size: 0.85rem; padding: 10px; }
+            .global-input-area button { padding: 10px 20px; font-size: 0.85rem; }
+            .trade-actions { flex-direction: column; }
+            .btn-confirm, .btn-cancel { width: 100%; font-size: 1rem; padding: 12px; }
+            .multi-slot-container { min-height: 60px; padding: 8px; }
+            .trade-inventory-pool { max-height: 100px; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); }
+            .mini-trade-card { min-width: 50px; font-size: 0.65rem; }
+            .chat-box { height: 100px; font-size: 0.75rem; }
+            .lobby-players { max-height: 300px; }
+            .lobby-player-card { padding: 10px; font-size: 0.8rem; }
+            .lobby-player-card .btn-action { padding: 4px 10px; font-size: 0.7rem; width: auto; }
+            .achievement-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+            .achievement-card { padding: 10px; }
+            .achievement-card .ach-icon { font-size: 2rem; }
+            .achievement-card .ach-name { font-size: 0.85rem; }
+            .album-section { padding: 12px; }
+            .album-section h4 { font-size: 1rem; }
+            .battle-layout { padding: 15px; }
+            .battle-arena-grid { padding: 10px; min-height: 120px; }
+            .battle-slot { min-height: 80px; padding: 8px; }
+            .battle-slot .card { padding: 8px; }
+            .battle-slot .card-emoji-container { width: 45px; height: 45px; font-size: 1.8rem; }
+            .scratch-container { padding: 20px; }
+            .scratch-grid .scratch-cell { height: 70px; font-size: 1.5rem; }
+            .poseidon-card .card-emoji-container { width: 70px; height: 70px; font-size: 3rem; }
+            .chest-container .chest-icon { font-size: 3rem; }
+
+            .menu-overlay.active {
+                display: block;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.6);
+                z-index: 999;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .card-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+            .card { padding: 8px; border-radius: 10px; }
+            .card-emoji-container { width: 45px; height: 45px; font-size: 1.6rem; }
+            .card-stats { font-size: 0.6rem; }
+            .card-tag { font-size: 0.45rem; padding: 1px 4px; top: 4px; right: 4px; }
+            .btn-action { font-size: 0.6rem; padding: 6px; margin-top: 6px; }
+            .card div[style*="font-weight:900"] { font-size: 0.7rem; }
+            .splash-logo { font-size: 2rem; }
+            .splash-sub { font-size: 0.7rem; }
+            .enter-btn { font-size: 0.9rem; padding: 12px 30px; }
+            .splash-animals span { font-size: 1.5rem; }
+            .splash-animals { gap: 10px; }
+            header { padding: 8px 10px; }
+            #page-title { font-size: 0.75rem; }
+            .status-panel { font-size: 0.65rem; gap: 5px; }
+            .status-panel span { padding: 2px 6px; border-radius: 6px; }
+            .content-panel { padding: 8px; }
+            .global-chat-box { height: 200px; font-size: 0.75rem; padding: 10px; }
+            .global-input-area input { font-size: 0.75rem; padding: 8px; min-width: 80px; }
+            .global-input-area button { font-size: 0.75rem; padding: 8px 15px; }
+            .profile-card { padding: 15px; }
+            .avatar-container { width: 90px; height: 90px; }
+            .avatar-view { font-size: 2.5rem; }
+            .crown-icon { font-size: 2.5rem; top: -22px; }
+            .profile-card .yapimci-badge { font-size: 0.8rem; padding: 4px 12px; }
+            .egg-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+            .egg-card { padding: 12px; }
+            .egg-card h4 { font-size: 0.8rem; }
+            .egg-card p { font-size: 0.7rem; }
+            .scratch-grid .scratch-cell { height: 60px; font-size: 1.2rem; }
+            .leaderboard-item { font-size: 0.7rem; padding: 6px 8px; }
+            .leaderboard-item .rank { font-size: 0.8rem; min-width: 30px; }
+            .poseidon-card .card-emoji-container { width: 60px; height: 60px; font-size: 2.5rem; }
+            .chest-container .chest-icon { font-size: 2.5rem; }
+        }
+
+        .menu-overlay { display: none; }
+        @media (max-width: 768px) {
+            .menu-overlay.active { display: block; }
+        }
+
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #fbbf24; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <!-- MENU OVERLAY -->
+    <div class="menu-overlay" id="menu-overlay" onclick="toggleMobileMenu()"></div>
+
+    <!-- TOAST MESAJI -->
+    <div id="game-toast">
+        <div class="toast-icon" id="toast-icon">✅</div>
+        <div class="toast-text" id="toast-text">İşlem Başarılı!</div>
+        <button class="toast-btn" onclick="closeToast()">Tamam</button>
+    </div>
+
+    <!-- SPLASH EKRANI -->
+    <div id="splash-screen">
+        <div class="splash-animals">
+            <span>🐍</span>
+            <span>🐺</span>
+            <span>🕷️</span>
+            <span>🦗</span>
+            <span>🐉</span>
+            <span>🦄</span>
+        </div>
+        <div class="splash-logo">CREATE <span>CART</span></div>
+        <div class="splash-sub">🎴 KART TOPLAMA OYUNU</div>
+        <button class="enter-btn" onclick="launchGame()">🚀 OYUNA BAŞLA</button>
+        <div id="splash-online">🟢 Aktif Oyuncu: 5,247</div>
+    </div>    <!-- YAN MENÜ -->
+    <button class="menu-toggle" onclick="toggleMobileMenu()" id="menuToggle">☰</button>
+    <div id="side-menu">
+        <div class="menu-title">CC <span>EVOLVED</span></div>
+        <button class="menu-btn active" onclick="openPanel(event, 'panel-market')">🛒 Market</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-pazar')">🏪 Pazar</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-poseidon')">🌊 Poseidon</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-battle')">⚔️ Savaş</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-eggs')">🥚 Kuluçka</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-collection')">🎒 Koleksiyon</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-trade')">🤝 Takas</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-scratch')">🎰 Kazı Kazan</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-global-chat')">💬 Chat</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-achievements')">🏅 Başarımlar</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-leaderboard')">🏆 Liderlik</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-players')">👥 Oyuncular</button>
+        <button class="menu-btn" onclick="openPanel(event, 'panel-profile')">👤 Profil</button>
+    </div>
+
+    <!-- ANA İÇERİK -->
+    <div id="main-content">
+        <header>
+            <h3 id="page-title">🛒 Kart Marketi</h3>
+            <div class="status-panel">
+                <span style="color:#fbbf24;">🪙 Coin: <span id="val-coin">150</span></span>
+                <span style="color:#fbbf24;">💰 Gold: <span id="val-gold">50</span></span>
+                <div class="music-control" onclick="toggleMusic()" id="music-toggle">🔊</div>
+            </div>
+        </header>
+
+        <!-- PANEL 1: MARKET -->
+        <div id="panel-market" class="content-panel active">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
+                <h3>Mağaza Vitrini</h3>
+                <span style="color:#9ca3af; font-weight:bold;">Yenilenme: <b style="color:#ef4444" id="market-timer-txt">20</b> sn</span>
+            </div>
+            <div class="card-grid" id="market-container"></div>
+        </div>
+
+        <!-- PANEL 2: PAZAR -->
+        <div id="panel-pazar" class="content-panel">
+            <div class="market-split-layout">
+                <div>
+                    <h3>Tezgâhtaki Tüm Kartlar</h3>
+                    <div class="card-grid" id="pazar-vitrin-container"></div>
+                </div>
+                <div class="market-sell-box">
+                    <h3>Satılacak Kartı Seç</h3>
+                    <div class="trade-inventory-pool" id="pazar-inventory-pool"></div>
+                    <div class="profile-input-group" style="margin-top:20px;">
+                        <label style="font-size:0.95rem; font-weight:bold; color:#fbbf24;">Satış Bedeli (Coin)</label>
+                        <div class="modern-price-control">
+                            <button class="modern-price-btn" onclick="adjustModernPrice(-10)">-10</button>
+                            <button class="modern-price-btn" onclick="adjustModernPrice(-1)">-</button>
+                            <input type="number" id="num-pazar-price" class="modern-price-input" value="50" min="1">
+                            <button class="modern-price-btn" onclick="adjustModernPrice(1)">+</button>
+                            <button class="modern-price-btn" onclick="adjustModernPrice(10)">+10</button>
+                        </div>
+                    </div>
+                    <button class="btn-action" style="margin-top:20px; background:#06b6d4; color:black;" onclick="sellSelectedCardToPazar()">Pazara Koy</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 3: POSEIDON EVENTİ -->
+        <div id="panel-poseidon" class="content-panel">
+            <div class="poseidon-panel">
+                <h2 class="poseidon-title">🌊 Poseidon Eventi</h2>
+                <div class="wave-divider"></div>
+                <p style="text-align:center; color:#9ca3af; position:relative; z-index:1;">
+                    ⚡ En güçlü kartı kazanma fırsatı!
+                </p>
+                <div class="wave-divider"></div>
+
+                <!-- Poseidon Kartı -->
+                <div class="poseidon-card">
+                    <div class="card-emoji-container">🧜‍♂️</div>
+                    <div style="font-size:1.5rem; font-weight:900; color:#06b6d4;">POSEIDON</div>
+                    <div style="color:#fbbf24;">⚔️ ATK: 100 | 🛡️ DEF: 100</div>
+                    <div style="color:#9ca3af; font-size:0.8rem; margin-top:5px;">👑 OYUNUN EN GÜÇLÜ KARTI</div>
+                    <div style="color:#10b981; font-size:0.9rem; margin-top:5px;">💰 Her 5 dk 100 Coin dağıtır!</div>
+                </div>
+
+                <!-- Bağışlama Sistemi -->
+                <div style="text-align:center; position:relative; z-index:1; background:rgba(0,0,0,0.3); padding:20px; border-radius:12px; border:1px solid rgba(6,182,212,0.3);">
+                    <h3 style="color:#fbbf24;">🎁 Poseidon Bağışlama</h3>
+                    <p style="color:#9ca3af; font-size:0.9rem;">Toplam <b style="color:#fbbf24;">2 Gizemli + 3 Efsanevi</b> kart bağışlayanlar Poseidon'u kazanır!</p>
+                    <div style="display:flex; gap:15px; justify-content:center; flex-wrap:wrap; margin-top:15px;">
+                        <span style="background:#1f2937; padding:8px 15px; border-radius:8px;">🔮 Gizemli: <span id="poseidon-gizemli">0</span>/2</span>
+                        <span style="background:#1f2937; padding:8px 15px; border-radius:8px;">🔥 Efsanevi: <span id="poseidon-efsanevi">0</span>/3</span>
+                    </div>
+                    <button class="btn-action" style="max-width:250px; margin:15px auto; background:#06b6d4; color:black;" onclick="donateCardsToPoseidon()">📤 Kart Bağışla</button>
+                    <div id="poseidon-durum" style="margin-top:10px; color:#fbbf24; font-weight:bold;"></div>
+                </div>
+
+                <div class="wave-divider"></div>
+
+                <!-- Antik Sandık -->
+                <div class="chest-container">
+                    <h3 style="color:#fbbf24;">📦 Antik Sandık</h3>
+                    <p style="color:#9ca3af; font-size:0.9rem;">İçinden Efsanevi, Egzotik veya Gizemli kart çıkabilir!</p>
+                    <div class="chest-icon" onclick="openAncientChest()">📦</div>
+                    <div class="chest-price">💰 Açma Bedeli: 500 Coin</div>
+                    <div id="chest-result" style="margin-top:10px; font-weight:bold; min-height:30px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 4: SAVAŞ -->
+        <div id="panel-battle" class="content-panel">
+            <div class="battle-layout">
+                <h2 style="text-align:center; color:#fbbf24; margin:0;">⚔️ Kart Savaş Masası</h2>
+                <div class="profile-input-group">
+                    <label style="font-weight:bold;">Rakip Seç:</label>
+                    <select id="select-battle-opponent" style="background:#070a13; color:white; padding:10px; border-radius:8px; border:2px solid #374151; font-weight:bold;"></select>
+                </div>
+                <div class="chat-box" id="battle-chat-box"></div>
+                <div class="battle-arena-grid">
+                    <div class="battle-slot" id="battle-my-slot"><span style="color:#9ca3af;">Senin Kartın</span></div>
+                    <div style="font-size:2rem; font-weight:bold; color:#ef4444;">VS</div>
+                    <div class="battle-slot" id="battle-enemy-slot"><span style="color:#9ca3af;">Rakibin Kartı</span></div>
+                </div>
+                <div>
+                    <div class="slot-title">SAVAŞA GÖNDERECEĞİN KARTI SEÇ:</div>
+                    <div class="trade-inventory-pool" id="battle-inventory-pool"></div>
+                </div>
+                <button class="btn-confirm" style="background:linear-gradient(90deg, #ef4444, #dc2626); width:100%;" onclick="startCardBattleSimulation()">⚔️ SAVAŞI BAŞLAT!</button>
+            </div>
+        </div>
+
+        <!-- PANEL 5: KULUÇKAHANE -->
+        <div id="panel-eggs" class="content-panel">
+            <h3>Yumurta Satın Al</h3>
+            <div class="egg-grid">
+                <div class="egg-card"><h4>Sıradan Yumurta</h4><div style="font-size:2.5rem;">🥚</div><p>30 Coin</p><button class="btn-action" onclick="buyEggToIncubator('siradan', 30)">Satın Al</button></div>
+                <div class="egg-card"><h4 style="color:#a855f7">Nadir Yumurta</h4><div style="font-size:2.5rem;">🔮</div><p>80 Coin</p><button class="btn-action" onclick="buyEggToIncubator('nadir', 80)">Satın Al</button></div>
+                <div class="egg-card"><h4 style="color:#ef4444">Efsanevi Yumurta</h4><div style="font-size:2.5rem;">🔥</div><p>200 Coin</p><button class="btn-action" onclick="buyEggToIncubator('efsanevi', 200)">Satın Al</button></div>
+                <div class="egg-card"><h4 style="color:#ec4899">Egzotik Yumurta</h4><div style="font-size:2.5rem;">💎</div><p>400 Coin</p><button class="btn-action" onclick="buyEggToIncubator('egzotik', 400)">Satın Al</button></div>
+                <div class="egg-card"><h4 style="color:#fbbf24">Gizemli Yumurta</h4><div style="font-size:2.5rem;">👁️</div><p>750 Coin</p><button class="btn-action" onclick="buyEggToIncubator('gizemli', 750)">Satın Al</button></div>
+            </div>
+            <h3>Aktif Kuluçka Yuvaları</h3>
+            <div class="incubator-box" id="incubator-container"><p style="color:#6b7280; width:100%; text-align:center;">Şu an kuluçkada yumurta yok.</p></div>
+        </div>
+
+        <!-- PANEL 6: ALBÜM -->
+        <div id="panel-collection" class="content-panel">
+            <h3>Koleksiyon Albümün</h3>
+            <div class="album-section"><h4 style="color:#fbbf24;">⬛ Gizemli</h4><div class="card-grid" id="album-gizemli"></div></div>
+            <div class="album-section"><h4 style="color:#ec4899;">🌈 Egzotik</h4><div class="card-grid" id="album-egzotik"></div></div>
+            <div class="album-section"><h4 style="color:#ef4444;">🔴 Efsanevi</h4><div class="card-grid" id="album-efsanevi"></div></div>
+            <div class="album-section"><h4 style="color:#a855f7;">🟣 Nadir</h4><div class="card-grid" id="album-nadir"></div></div>
+            <div class="album-section"><h4 style="color:#fff;">⚪ Sıradan</h4><div class="card-grid" id="album-siradan"></div></div>
+            <div class="album-section"><h4 style="color:#fbbf24;">🦖 Dinozorlar</h4><div class="card-grid" id="album-dinozor"></div></div>
+        </div>
+
+        <!-- PANEL 7: TAKAS -->
+        <div id="panel-trade" class="content-panel">
+            <div class="trade-layout">
+                <div>
+                    <h3>Aktif Oyuncular Odası</h3>
+                    <div class="lobby-players" id="lobby-players-list"></div>
+                </div>
+                <div class="trade-desk-panel" id="trade-desk" style="display:none;">
+                    <h3 id="trade-with-title">Biriyle Takas</h3>
+                    <div class="chat-box" id="trade-chat-box"></div>
+                    <div class="slot-title">Senin Koyduğun Kart:</div>
+                    <div class="multi-slot-container" id="player-trade-slots"></div>
+                    <div class="slot-title">Oyuncunun Sana Verdiği Kart:</div>
+                    <div class="multi-slot-container" id="bot-trade-slots"></div>
+                    <div class="slot-title">Envanterindeki Kartlar:</div>
+                    <div class="multi-slot-container" id="trade-inventory-pool"></div>
+                    <div class="trade-actions">
+                        <button class="btn-confirm" onclick="actionConfirmTrade()">✔️ Onayla</button>
+                        <button class="btn-cancel" onclick="actionCancelTrade()">❌ Reddet</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 8: KAZI KAZAN -->
+        <div id="panel-scratch" class="content-panel">
+            <div class="scratch-container">
+                <h2>🎰 Bedava Kazı Kazan</h2>
+                <p style="color:#fbbf24; font-weight:bold;">3 Tane 🪙 Bulursan 500 Coin!</p>
+                <div id="scratch-cooldown-area" style="display:none;" class="cooldown-overlay">
+                    ⏳ Kalan süre: <span id="scratch-cooldown-timer">05:00</span>
+                </div>
+                <div class="scratch-grid" id="scratch-grid-element"></div>
+            </div>
+        </div>
+
+        <!-- PANEL 9: GLOBAL CHAT -->
+        <div id="panel-global-chat" class="content-panel">
+            <div class="global-chat-layout">
+                <h3 style="margin-top:0; color:#fbbf24;">🌐 Global Dünya Sohbeti</h3>
+                <div class="global-chat-box" id="global-chat-messages"></div>
+                <div class="global-input-area">
+                    <input type="text" id="input-global-msg" placeholder="Mesajınızı yazın..." onkeydown="if(event.key === 'Enter') sendGlobalMessage()">
+                    <button onclick="sendGlobalMessage()">Gönder</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 10: BAŞARIMLAR -->
+        <div id="panel-achievements" class="content-panel">
+            <h2 style="text-align:center; color:#fbbf24;">🏅 Başarımlar</h2>
+            <p style="text-align:center; color:#9ca3af;">Başarımları tamamla, Gold kazan!</p>
+            <div class="achievement-grid" id="achievement-container"></div>
+        </div>
+
+        <!-- PANEL 11: LİDERLİK -->
+        <div id="panel-leaderboard" class="content-panel">
+            <div style="max-width: 600px; margin: 0 auto;">
+                <h2 style="text-align:center; color:#fbbf24;">🏆 Liderlik Tablosu</h2>
+                <p style="text-align:center; color:#9ca3af;">En çok Coin'e sahip oyuncular</p>
+                <div class="leaderboard-list" id="leaderboard-container"></div>
+                <button class="btn-action" style="margin-top:20px; background:#06b6d4;" onclick="updateLeaderboard()">🔄 Yenile</button>
+            </div>
+        </div>
+
+        <!-- PANEL 12: OYUNCULAR -->
+        <div id="panel-players" class="content-panel">
+            <div style="max-width: 800px; margin: 0 auto;">
+                <h2 style="text-align:center; color:#fbbf24;">👥 Oyuncu Listesi</h2>
+                <p style="text-align:center; color:#9ca3af;">Tüm oyuncuları görüntüle ve yönet</p>
+                <div style="overflow-x:auto; margin-top:20px;">
+                    <table class="player-table" id="player-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Oyuncu Adı</th>
+                                <th>Coin</th>
+                                <th>Durum</th>
+                                <th>İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="player-table-body"></tbody>
+                    </table>
+                </div>
+                <div style="margin-top:20px; text-align:center; color:#9ca3af; font-size:0.9rem;">
+                    <span style="color:#10b981;">🟢 Çevrimiçi</span> | 
+                    <span style="color:#ef4444;">🔴 Banlı</span> | 
+                    <span style="color:#fbbf24;">👑 Yapımcı</span> |
+                    <span style="color:#fbbf24;">🛡️ Admin</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL 13: PROFİL -->
+        <div id="panel-profile" class="content-panel">
+            <div class="profile-wrapper">
+                <div class="profile-card">
+                    <div class="crown-icon">👑</div>
+                    <div class="avatar-container" onclick="document.getElementById('profile-image-input').click()">
+                        <div class="avatar-view" id="user-avatar-display">🥷</div>
+                    </div>
+                    <div class="yapimci-badge">👑 YAPIMCI</div>
+                    <div class="ban-yetki">🔨 Ban Yetkisi: ✅ Aktif</div>
+                    <div class="profile-input-group" style="margin-top:15px;">
+                        <label style="font-weight:bold; color:#fbbf24;">Kullanıcı Adı</label>
+                        <input type="text" id="input-profile-username" value="Furkan">
+                        <button class="btn-action" style="background:#fbbf24; color:black;" onclick="updateProfileUsername()">Kaydet</button>
+                        <label class="file-upload-btn" for="profile-image-input" style="margin-top:15px;">📷 Profil Resmi Seç</label>
+                        <input type="file" id="profile-image-input" accept="image/*" style="display:none;" onchange="loadAvatarImage(event)">
+                    </div>
+                    <button class="btn-reset" onclick="resetAllGameProgress()">⚠️ Verileri Sıfırla</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ARKA PLAN MÜZİK -->
+    <audio id="bg-music" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- SES EFEKTLERİ -->
+    <audio id="coin-sound" preload="auto">
+        <source src="https://www.myinstants.com/media/sounds/coin.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="egg-sound" preload="auto">
+        <source src="https://www.myinstants.com/media/sounds/coin.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="click-sound" preload="auto">
+        <source src="https://www.myinstants.com/media/sounds/click.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="chest-sound" preload="auto">
+        <source src="https://www.myinstants.com/media/sounds/coin.mp3" type="audio/mpeg">
+    </audio><script>
+        // =============================================
+        // TIKLAMA EFEKTİ
+        // =============================================
+        document.addEventListener('click', function(e) {
+            let clickAudio = document.getElementById('click-sound');
+            clickAudio.currentTime = 0;
+            clickAudio.play().catch(() => {});
+
+            let effect = document.createElement('div');
+            effect.className = 'click-effect';
+            effect.style.left = e.clientX + 'px';
+            effect.style.top = e.clientY + 'px';
+            effect.style.width = '40px';
+            effect.style.height = '40px';
+            document.body.appendChild(effect);
+            setTimeout(() => effect.remove(), 600);
+        });
+
+        // =============================================
+        // TOAST MESAJI
+        // =============================================
+        let toastTimer = null;
+        let toastCallback = null;
+
+        function showToast(text, isError = false, callback = null) {
+            let toast = document.getElementById('game-toast');
+            let icon = document.getElementById('toast-icon');
+            let msg = document.getElementById('toast-text');
+
+            if (toastTimer) {
+                clearTimeout(toastTimer);
+                toastTimer = null;
+            }
+
+            icon.innerText = isError ? '❌' : '✅';
+            msg.innerText = text;
+            toast.className = isError ? 'error' : '';
+            toast.style.display = 'block';
+            toastCallback = callback;
+        }
+
+        function closeToast() {
+            let toast = document.getElementById('game-toast');
+            toast.style.display = 'none';
+            if (toastCallback) {
+                let cb = toastCallback;
+                toastCallback = null;
+                cb();
+            }
+        }
+
+        // =============================================
+        // SES FONKSİYONLARI
+        // =============================================
+        function playCoinSound() {
+            let audio = document.getElementById('coin-sound');
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+        }
+
+        function playEggSound() {
+            let audio = document.getElementById('egg-sound');
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+        }
+
+        function playChestSound() {
+            let audio = document.getElementById('chest-sound');
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+        }
+
+        // =============================================
+        // MOBİL MENÜ
+        // =============================================
+        function toggleMobileMenu() {
+            let menu = document.getElementById('side-menu');
+            let overlay = document.getElementById('menu-overlay');
+            menu.classList.toggle('open');
+            overlay.classList.toggle('active');
+        }
+
+        document.addEventListener('click', function(e) {
+            let menu = document.getElementById('side-menu');
+            let toggle = document.getElementById('menuToggle');
+            if (window.innerWidth <= 768) {
+                if (!menu.contains(e.target) && !toggle.contains(e.target)) {
+                    menu.classList.remove('open');
+                    document.getElementById('menu-overlay').classList.remove('active');
+                }
+            }
+        });
+
+        // =============================================
+        // 40+ KART HAVUZU
+        // =============================================
+        const ANIMAL_POOL = [
+            { name: "Şahmeran", rarity: "gizemli", atk: 99, def: 95 },
+            { name: "Anka Kuşu", rarity: "gizemli", atk: 97, def: 93 },
+            { name: "Kraken", rarity: "gizemli", atk: 96, def: 94 },
+            { name: "Fenrir", rarity: "gizemli", atk: 98, def: 92 },
+            { name: "Jörmungandr", rarity: "gizemli", atk: 95, def: 97 },
+            { name: "Hidra", rarity: "gizemli", atk: 94, def: 96 },
+            { name: "Ejderha", rarity: "egzotik", atk: 92, def: 88 },
+            { name: "Tekboynuz", rarity: "egzotik", atk: 88, def: 92 },
+            { name: "Grifon", rarity: "egzotik", atk: 90, def: 86 },
+            { name: "Kimera", rarity: "egzotik", atk: 91, def: 85 },
+            { name: "Basilisk", rarity: "egzotik", atk: 89, def: 90 },
+            { name: "Akrep İmparatoru", rarity: "egzotik", atk: 87, def: 91 },
+            { name: "Kurt", rarity: "efsanevi", atk: 85, def: 70 },
+            { name: "Dinozor", rarity: "efsanevi", atk: 88, def: 82 },
+            { name: "Aslan", rarity: "efsanevi", atk: 84, def: 75 },
+            { name: "Kartal", rarity: "efsanevi", atk: 82, def: 78 },
+            { name: "Kaplan", rarity: "efsanevi", atk: 86, def: 72 },
+            { name: "Boğa", rarity: "efsanevi", atk: 80, def: 85 },
+            { name: "Minatör", rarity: "efsanevi", atk: 83, def: 79 },
+            { name: "Kurt Adam", rarity: "efsanevi", atk: 81, def: 76 },
+            { name: "Örümcek", rarity: "nadir", atk: 60, def: 55 },
+            { name: "Akrep", rarity: "nadir", atk: 62, def: 48 },
+            { name: "Kobra", rarity: "nadir", atk: 58, def: 52 },
+            { name: "Puma", rarity: "nadir", atk: 65, def: 50 },
+            { name: "Timah", rarity: "nadir", atk: 55, def: 60 },
+            { name: "Kuzgun", rarity: "nadir", atk: 63, def: 45 },
+            { name: "Vaşak", rarity: "nadir", atk: 56, def: 58 },
+            { name: "Vampir", rarity: "nadir", atk: 59, def: 53 },
+            { name: "Çekirge", rarity: "siradan", atk: 30, def: 25 },
+            { name: "Ayı", rarity: "siradan", atk: 45, def: 60 },
+            { name: "Tavşan", rarity: "siradan", atk: 28, def: 35 },
+            { name: "Köpek", rarity: "siradan", atk: 40, def: 45 },
+            { name: "Kedi", rarity: "siradan", atk: 35, def: 40 },
+            { name: "Fil", rarity: "siradan", atk: 50, def: 55 },
+            { name: "Zürafa", rarity: "siradan", atk: 38, def: 50 },
+            { name: "T-Rex", rarity: "efsanevi", atk: 89, def: 83 },
+            { name: "Brontosaurus", rarity: "nadir", atk: 57, def: 62 },
+            { name: "Velociraptor", rarity: "nadir", atk: 64, def: 49 },
+            { name: "Stegosaurus", rarity: "siradan", atk: 42, def: 58 },
+            { name: "Pterodactyl", rarity: "egzotik", atk: 86, def: 84 }
+        ];
+
+        // SEMBOLLER
+        const ANIMAL_SYMBOLS = {
+            "Şahmeran": "🧜‍♀️",
+            "Anka Kuşu": "🦅",
+            "Kraken": "🐙",
+            "Fenrir": "🐺",
+            "Jörmungandr": "🐉",
+            "Hidra": "🐲",
+            "Ejderha": "🐉",
+            "Tekboynuz": "🦄",
+            "Grifon": "🦅",
+            "Kimera": "🐐",
+            "Basilisk": "🐍",
+            "Akrep İmparatoru": "🦂",
+            "Kurt": "🐺",
+            "Dinozor": "🦖",
+            "Aslan": "🦁",
+            "Kartal": "🦅",
+            "Kaplan": "🐯",
+            "Boğa": "🐂",
+            "Minatör": "🐂",
+            "Kurt Adam": "🐺",
+            "Örümcek": "🕷️",
+            "Akrep": "🦂",
+            "Kobra": "🐍",
+            "Puma": "🐆",
+            "Timah": "🐊",
+            "Kuzgun": "🐦‍⬛",
+            "Vaşak": "🐱",
+            "Vampir": "🦇",
+            "Çekirge": "🦗",
+            "Ayı": "🐻",
+            "Tavşan": "🐰",
+            "Köpek": "🐕",
+            "Kedi": "🐈",
+            "Fil": "🐘",
+            "Zürafa": "🦒",
+            "T-Rex": "🦖",
+            "Brontosaurus": "🦕",
+            "Velociraptor": "🦖",
+            "Stegosaurus": "🦕",
+            "Pterodactyl": "🦅"
+        };
+
+        // OYUNCU İSİMLERİ
+        let BOT_NAMES = [
+            "Admin_Ahmet", "Admin_Elif",
+            "Ömer_Kaplan", "Ali_Aslan", "Can_Kartal",
+            "Mehmet_Demir", "Ayşe_Yılmaz", "Zeynep_Çelik",
+            "Burak_Kaya", "Emre_Yıldız", "Selin_Öztürk",
+            "Mert_Arslan", "Defne_Şahin", "Kaan_Bozkurt",
+            "Ece_Nur", "Yiğit_Eren", "Ada_Bilge"
+        ];
+
+        const AI_CHAT_RESPONSES = [
+            "Selamlar! Kart marketine yeni ürünler geldi mi?",
+            "Bugün kazı kazandan 500 coin kazandım!",
+            "Kuluçkahanede efsanevi yumurta bekliyorum.",
+            "Savaş alanına gelin de gücümüzü deneyelim!",
+            "Pazara çok iyi kartlar koydum, bir bakın.",
+            "Oyun gerçekten efsane olmuş!",
+            "Global sohbet canlanmış, herkes çok aktif.",
+            "Takas masasında anlaşalım mı?",
+            "Bugün şansım çok açık, her yerde kazanıyorum.",
+            "Yeni kartlar çok iyi görünüyor.",
+            "Adminler sohbeti kontrol ediyor, kurallara uyalım.",
+            "Liderlik tablosunda zirveye oynuyorum!",
+            "Bu oyuna bayılıyorum, sürekli yeni şeyler.",
+            "Marketteki fiyatlar biraz yüksek değil mi?",
+            "Koleksiyonumu tamamlıyorum, eksik kartlarım var.",
+            "Poseidon eventine katıldın mı? Çok iyi ödüller var!",
+            "Antik sandıktan ne çıktı?"
+        ];
+
+        const SWEAR_WORDS = ["küfür", "sg", "amk", "siktir", "mal", "aptal", "gerizekalı", "oruspu", "piç", "ezik"];
+
+        const ACHIEVEMENTS = [
+            { id: "ach_first_card", name: "İlk Kart", icon: "🃏", desc: "İlk kartını satın al.", reward: 10 },
+            { id: "ach_10_cards", name: "Koleksiyoncu", icon: "📚", desc: "10 farklı kart topla.", reward: 25 },
+            { id: "ach_30_cards", name: "Usta Koleksiyoncu", icon: "🏆", desc: "30 farklı kart topla.", reward: 50 },
+            { id: "ach_100_coin", name: "Zengin Başlangıç", icon: "💰", desc: "100 Coin'e ulaş.", reward: 15 },
+            { id: "ach_500_coin", name: "Coin Baronu", icon: "🪙", desc: "500 Coin'e ulaş.", reward: 40 },
+            { id: "ach_battle_win", name: "İlk Zafer", icon: "⚔️", desc: "Savaş alanında ilk zaferini kazan.", reward: 20 },
+            { id: "ach_egg_hatch", name: "Yumurta Ustası", icon: "🥚", desc: "İlk yumurtandan hayvan çıkar.", reward: 15 },
+            { id: "ach_trade", name: "Takasçı", icon: "🤝", desc: "Bir takas işlemini tamamla.", reward: 20 },
+            { id: "ach_poseidon", name: "Poseidon'un Sahibi", icon: "🌊", desc: "Poseidon kartını kazan.", reward: 100 }
+        ];
+
+        // =============================================
+        // OYUN STATE
+        // =============================================
+        let gameState = {
+            player: {
+                username: "Furkan",
+                avatar: "🥷",
+                coin: 150,
+                gold: 50,
+                cards: [],
+                isYapimci: true,
+                achievements: [],
+                hasPoseidon: false,
+                poseidonDonated: { gizemli: 0, efsanevi: 0 }
+            },
+            marketCards: [],
+            pazarCards: [],
+            incubatingEggs: [],
+            scratchData: { isLocked: false, endTime: 0 },
+            leaderboard: [],
+            bannedPlayers: [],
+            botInventories: {},
+            chestUsed: false,
+            pendingSale: null // Satış bekleyen kart
+        };
+
+        let selectedPazarInvIndex = null;
+        let selectedBattleInvIndex = null;
+        let currentBattleEnemy = null;
+        let activeTradeBot = null;
+        let playerTradeSlots = [];
+        let botTradeSlots = [];
+        let marketTimer = 20;
+        let musicPlaying = true;
+        let pazarBuyTimers = {};
+
+        // =============================================
+        // BAŞLANGIÇ
+        // =============================================
+        window.onload = function() {
+            loadGameFromLocalStorage();
+            generateMarketCards();
+            generateInitialPazar();
+            setupBattleEnemyOptions();
+            setupLobbyPlayers();
+            updateLeaderboard();
+            renderAchievements();
+            renderPlayerTable();
+            updatePoseidonUI();
+
+            setInterval(updateMarketTimer, 1000);
+            setInterval(updateIncubatorTimer, 1000);
+            setInterval(updateScratchCooldown, 1000);
+            setInterval(simulateGlobalChatActivity, 3000);
+            setInterval(checkForSwearWords, 4000);
+            setInterval(processPazarSales, 1000);
+            setInterval(botPazarActivity, 15000);
+            setInterval(botBuyFromPazar, 20000);
+            setInterval(poseidonCoinDistribution, 300000);
+
+            updateTopBarUI();
+            initScratchGrid();
+            setupMusic();
+
+            setTimeout(() => {
+                addGlobalChatMessage("Sistem", "🌍 Create Cart dünyasına hoş geldiniz!", "system");
+                addGlobalChatMessage("Admin_Ahmet", "👋 Merhaba arkadaşlar! Kurallara uyun, iyi eğlenceler!", "admin-banner");
+                addGlobalChatMessage("Admin_Elif", "💛 Sarı mesajlar adminlerindir. Yardım lazım olursa yazın!", "admin-banner");
+                addGlobalChatMessage("Sistem", "🌊 Poseidon Eventi aktif! En güçlü kartı kazanma fırsatı!", "system");
+            }, 2000);
+        };
+
+        // =============================================
+        // MÜZİK
+        // =============================================
+        function setupMusic() {
+            let audio = document.getElementById('bg-music');
+            audio.volume = 0.15;
+            document.addEventListener('click', function() {
+                if (musicPlaying) audio.play().catch(() => {});
+            }, { once: true });
+        }
+
+        function toggleMusic() {
+            let audio = document.getElementById('bg-music');
+            let btn = document.getElementById('music-toggle');
+            musicPlaying = !musicPlaying;
+            if (musicPlaying) { audio.play().catch(() => {}); btn.innerText = '🔊'; } else { audio.pause();
+                btn.innerText = '🔇'; }
+        }
+
+        // =============================================
+        // TEMEL FONKSİYONLAR
+        // =============================================
+        function saveGameToLocalStorage() {
+            localStorage.setItem("cc_evolved_save", JSON.stringify(gameState));
+        }
+
+        function loadGameFromLocalStorage() {
+            let data = localStorage.getItem("cc_evolved_save");
+            if (data) {
+                try {
+                    let parsed = JSON.parse(data);
+                    if (parsed.player) {
+                        gameState.player = parsed.player;
+                        gameState.player.isYapimci = true;
+                    }
+                    if (parsed.scratchData) gameState.scratchData = parsed.scratchData;
+                    if (parsed.incubatingEggs) gameState.incubatingEggs = parsed.incubatingEggs;
+                    if (parsed.leaderboard) gameState.leaderboard = parsed.leaderboard;
+                    if (parsed.bannedPlayers) gameState.bannedPlayers = parsed.bannedPlayers;
+                    if (parsed.pazarCards) gameState.pazarCards = parsed.pazarCards;
+                    if (parsed.player && parsed.player.achievements) {
+                        gameState.player.achievements = parsed.player.achievements;
+                    }
+                    if (parsed.botInventories) gameState.botInventories = parsed.botInventories;
+                    if (parsed.player && parsed.player.hasPoseidon !== undefined) {
+                        gameState.player.hasPoseidon = parsed.player.hasPoseidon;
+                    }
+                    if (parsed.player && parsed.player.poseidonDonated) {
+                        gameState.player.poseidonDonated = parsed.player.poseidonDonated;
+                    }
+                    if (document.getElementById("input-profile-username")) {
+                        document.getElementById("input-profile-username").value = gameState.player.username;
+                    }
+                } catch (e) { console.log(e); }
+            }
+        }
+
+        function resetAllGameProgress() {
+            if (confirm("Tüm ilerlemeniz sıfırlanacak! Emin misiniz?")) {
+                localStorage.removeItem("cc_evolved_save");
+                location.reload();
+            }
+        }
+
+        function launchGame() {
+            document.getElementById("splash-screen").style.display = "none";
+            let audio = document.getElementById('bg-music');
+            if (musicPlaying) audio.play().catch(() => {});
+            document.getElementById('menuToggle').style.display = window.innerWidth <= 768 ? 'block' : 'none';
+        }
+
+        function openPanel(evt, panelId) {
+            document.querySelectorAll('.content-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(panelId).classList.add('active');
+            evt.currentTarget.classList.add('active');
+
+            if (window.innerWidth <= 768) {
+                document.getElementById('side-menu').classList.remove('open');
+                document.getElementById('menu-overlay').classList.remove('active');
+            }
+
+            const titles = {
+                'panel-market': '🛒 Kart Marketi',
+                'panel-pazar': '🏪 Oyuncu Pazarı',
+                'panel-poseidon': '🌊 Poseidon Eventi',
+                'panel-battle': '⚔️ Savaş Alanı',
+                'panel-eggs': '🥚 Kuluçkahane',
+                'panel-collection': '🎒 Koleksiyon',
+                'panel-trade': '🤝 Takas Masası',
+                'panel-scratch': '🎰 Kazı Kazan',
+                'panel-global-chat': '💬 Global Chat',
+                'panel-achievements': '🏅 Başarımlar',
+                'panel-leaderboard': '🏆 Liderlik',
+                'panel-players': '👥 Oyuncular',
+                'panel-profile': '👤 Profil'
+            };
+            document.getElementById("page-title").innerText = titles[panelId] || "Create Cart";
+
+            if (panelId === 'panel-collection') renderCollectionAlbum();
+            if (panelId === 'panel-pazar') renderPazarUI();
+            if (panelId === 'panel-battle') renderBattleInventory();
+            if (panelId === 'panel-trade') renderTradeInventory();
+            if (panelId === 'panel-leaderboard') updateLeaderboard();
+            if (panelId === 'panel-achievements') renderAchievements();
+            if (panelId === 'panel-players') renderPlayerTable();
+            if (panelId === 'panel-poseidon') updatePoseidonUI();
+        }
+
+        function updateTopBarUI() {
+            document.getElementById("val-coin").innerText = gameState.player.coin;
+            document.getElementById("val-gold").innerText = gameState.player.gold;
+            document.getElementById("user-avatar-display").innerText = gameState.player.avatar;
+            if (gameState.player.avatar && gameState.player.avatar.startsWith('data:image')) {
+                document.getElementById("user-avatar-display").style.backgroundImage = `url(${gameState.player.avatar})`;
+                document.getElementById("user-avatar-display").innerText = "";
+            }
+        }
+
+        function getAnimalSymbol(name) {
+            return ANIMAL_SYMBOLS[name] || "🐾";
+        }
+
+        // =============================================
+        // PROFİL
+        // =============================================
+        function updateProfileUsername() {
+            let name = document.getElementById("input-profile-username").value.trim();
+            if (name.length < 2) { showToast("İsim en az 2 karakter olmalı!", true); return; }
+            gameState.player.username = name;
+            saveGameToLocalStorage();
+            showToast("Kullanıcı adı güncellendi!");
+            updateLeaderboard();
+            renderPlayerTable();
+        }
+
+        function loadAvatarImage(event) {
+            let reader = new FileReader();
+            reader.onload = function() {
+                let view = document.getElementById("user-avatar-display");
+                view.style.backgroundImage = `url(${reader.result})`;
+                view.innerText = "";
+                gameState.player.avatar = reader.result;
+                saveGameToLocalStorage();
+                showToast("Profil resmi güncellendi!");
+            };
+            if (event.target.files[0]) reader.readAsDataURL(event.target.files[0]);
+        }
+
+        // =============================================
+        // MARKET
+        // =============================================
+        function generateMarketCards() {
+            gameState.marketCards = [];
+            for (let i = 0; i < 6; i++) {
+                let animal = ANIMAL_POOL[Math.floor(Math.random() * ANIMAL_POOL.length)];
+                let price = {
+                    gizemli: 750,
+                    egzotik: 400,
+                    efsanevi: 250,
+                    nadir: 120,
+                    siradan: 50
+                } [animal.rarity] || 50;
+                price += Math.floor(Math.random() * 40) - 20;
+                if (price < 10) price = 10;
+                gameState.marketCards.push({ ...animal, price, id: 'mk-' + Math.random().toString(36).substr(2, 6) });
+            }
+            renderMarketUI();
+        }
+
+        function updateMarketTimer() {
+            marketTimer--;
+            if (marketTimer <= 0) { marketTimer = 20;
+                generateMarketCards(); }
+            document.getElementById("market-timer-txt").innerText = marketTimer;
+        }
+
+        function renderMarketUI() {
+            let container = document.getElementById("market-container");
+            container.innerHTML = "";
+            gameState.marketCards.forEach((card, idx) => {
+                let div = document.createElement("div");
+                div.className = `card ${card.rarity}`;
+                div.innerHTML = `
+                    <div class="card-tag">${card.rarity}</div>
+                    <div class="card-emoji-container">${getAnimalSymbol(card.name)}</div>
+                    <div style="font-weight:900;">${card.name}</div>
+                    <div class="card-stats">
+                        <span class="stat-atk">⚔️ ${card.atk}</span>
+                        <span class="stat-def">🛡️ ${card.def}</span>
+                    </div>
+                    <button class="btn-action" onclick="buyMarketCard(${idx})">${card.price} Coin</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function buyMarketCard(idx) {
+            let card = gameState.marketCards[idx];
+            if (gameState.player.coin >= card.price) {
+                gameState.player.coin -= card.price;
+                gameState.player.cards.push({ ...card, id: 'pc-' + Math.random().toString(36).substr(2, 6) });
+                playCoinSound();
+                showToast(`${card.name} satın alındı!`);
+                updateTopBarUI();
+                saveGameToLocalStorage();
+                checkAchievements();
+            } else {
+                showToast("Yetersiz Coin!", true);
+            }
+        }
+
+        // =============================================
+        // PAZAR SİSTEMİ
+        // =============================================
+        function generateInitialPazar() {
+            gameState.pazarCards = [];
+            BOT_NAMES.forEach(name => {
+                if (!gameState.botInventories[name]) {
+                    gameState.botInventories[name] = [];
+                    let cardCount = 3 + Math.floor(Math.random() * 3);
+                    for (let i = 0; i < cardCount; i++) {
+                        let animal = ANIMAL_POOL[Math.floor(Math.random() * ANIMAL_POOL.length)];
+                        gameState.botInventories[name].push({ ...animal, id: 'bot-' + Math.random().toString(36)
+                                .substr(2, 6) });
+                    }
+                }
+            });
+
+            for (let i = 0; i < 6; i++) {
+                let bot = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+                addBotCardToPazar(bot);
+            }
+            renderPazarUI();
+        }
+
+        function addBotCardToPazar(botName) {
+            let inv = gameState.botInventories[botName];
+            if (!inv || inv.length === 0) return;
+
+            let cardIdx = Math.floor(Math.random() * inv.length);
+            let card = inv.splice(cardIdx, 1)[0];
+
+            let normalPrice = {
+                gizemli: 750,
+                egzotik: 400,
+                efsanevi: 250,
+                nadir: 120,
+                siradan: 50
+            } [card.rarity] || 50;
+
+            let price = Math.floor(normalPrice * (0.7 + Math.random() * 0.6));
+            if (price < 5) price = 5;
+
+            let newCard = {
+                id: 'pz-' + Math.random().toString(36).substr(2, 6),
+                seller: botName,
+                ...card,
+                price: price,
+                normalPrice: normalPrice,
+                isSold: false
+            };
+
+            gameState.pazarCards.push(newCard);
+
+            setTimeout(() => {
+                if (!gameState.botInventories[botName]) gameState.botInventories[botName] = [];
+                let newAnimal = ANIMAL_POOL[Math.floor(Math.random() * ANIMAL_POOL.length)];
+                gameState.botInventories[botName].push({ ...newAnimal, id: 'bot-' + Math.random().toString(36)
+                        .substr(2, 6) });
+            }, 5000);
+        }
+
+        function botPazarActivity() {
+            let bot = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+            if (Math.random() > 0.4) {
+                addBotCardToPazar(bot);
+            }
+            renderPazarUI();
+            saveGameToLocalStorage();
+        }
+
+        function botBuyFromPazar() {
+            let available = gameState.pazarCards.filter(c => !c.isSold && c.seller !== gameState.player.username);
+            if (available.length === 0) return;
+
+            let card = available[Math.floor(Math.random() * available.length)];
+            let buyer = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+
+            if (buyer === card.seller) return;
+
+            let idx = gameState.pazarCards.findIndex(c => c.id === card.id);
+            if (idx === -1) return;
+
+            if (!gameState.botInventories[buyer]) gameState.botInventories[buyer] = [];
+            gameState.botInventories[buyer].push({ ...card, id: 'bot-' + Math.random().toString(36).substr(2, 6) });
+
+            card.isSold = true;
+            if (pazarBuyTimers[card.id]) {
+                clearTimeout(pazarBuyTimers[card.id]);
+                delete pazarBuyTimers[card.id];
+            }
+
+            addGlobalChatMessage("Sistem", `${buyer}, ${card.name} kartını ${card.price} Coin'e satın aldı!`, "system");
+
+            setTimeout(() => {
+                gameState.pazarCards.splice(idx, 1);
+                renderPazarUI();
+                saveGameToLocalStorage();
+            }, 3000);
+
+            renderPazarUI();
+        }
+
+        function processPazarSales() {
+            renderPazarUI();
+        }
+
+        function adjustModernPrice(amount) {
+            let inp = document.getElementById("num-pazar-price");
+            let val = parseInt(inp.value) || 0;
+            val = Math.max(1, val + amount);
+            inp.value = val;
+        }
+
+        function renderPazarUI() {
+            let vitrin = document.getElementById("pazar-vitrin-container");
+            vitrin.innerHTML = "";
+
+            gameState.pazarCards.forEach(item => {
+                if (item.isSold) return;
+                let div = document.createElement("div");
+                div.className = `card ${item.rarity}`;
+
+                let priceTag = "";
+                if (item.price > item.normalPrice * 1.3) {
+                    priceTag = `<span style="color:#ef4444; font-size:0.7rem;">🔥 Pahalı</span>`;
+                } else if (item.price < item.normalPrice * 0.6) {
+                    priceTag = `<span style="color:#10b981; font-size:0.7rem;">⚡ Ucuz!</span>`;
+                }
+
+                div.innerHTML = `
+                    <div class="card-tag" style="font-size:0.55rem;">${item.seller}</div>
+                    <div class="card-emoji-container">${getAnimalSymbol(item.name)}</div>
+                    <div style="font-weight:900;">${item.name}</div>
+                    ${priceTag}
+                    <div class="card-stats">
+                        <span class="stat-atk">⚔️ ${item.atk}</span>
+                        <span class="stat-def">🛡️ ${item.def}</span>
+                    </div>
+                    <div style="font-weight:bold; color:#fbbf24;">${item.price} Coin</div>
+                    <button class="btn-action" style="background:#10b981; color:white;" onclick="buyCardFromPazar('${item.id}')">Satın Al</button>
+                `;
+                vitrin.appendChild(div);
+            });
+
+            let pool = document.getElementById("pazar-inventory-pool");
+            pool.innerHTML = "";
+            gameState.player.cards.forEach((card, idx) => {
+                let m = document.createElement("div");
+                m.className = "mini-trade-card" + (selectedPazarInvIndex === idx ? " active" : "");
+                if (selectedPazarInvIndex === idx) m.style.borderColor = "#fbbf24";
+                m.innerHTML =
+                    `<div style="font-size:1.2rem;">${getAnimalSymbol(card.name)}</div><div>${card.name}</div>`;
+                m.onclick = () => { selectedPazarInvIndex = idx;
+                    renderPazarUI(); };
+                pool.appendChild(m);
+            });
+        }
+
+        function sellSelectedCardToPazar() {
+            if (selectedPazarInvIndex === null || selectedPazarInvIndex >= gameState.player.cards.length) {
+                showToast("Lütfen satılacak kartı seçin!", true);
+                return;
+            }
+            let price = parseInt(document.getElementById("num-pazar-price").value) || 0;
+            if (price <= 0) { showToast("Geçersiz fiyat!", true); return; }
+
+            let card = gameState.player.cards.splice(selectedPazarInvIndex, 1)[0];
+
+            let normalPrice = {
+                gizemli: 750,
+                egzotik: 400,
+                efsanevi: 250,
+                nadir: 120,
+                siradan: 50
+            } [card.rarity] || 50;
+
+            let newCard = {
+                id: 'pz-' + Math.random().toString(36).substr(2, 6),
+                seller: gameState.player.username,
+                ...card,
+                price: price,
+                normalPrice: normalPrice,
+                isSold: false
+            };
+
+            gameState.pazarCards.push(newCard);
+
+            // PARA KART SATILDIĞINDA EKLENECEK (şimdilik beklet)
+            gameState.pendingSale = {
+                cardId: newCard.id,
+                price: price,
+                cardName: card.name
+            };
+
+            showToast(`Kart pazara eklendi! Satıldığında ${price} Coin kazanacaksın!`);
+
+            selectedPazarInvIndex = null;
+            renderPazarUI();
+            saveGameToLocalStorage();
+        }
+
+        function buyCardFromPazar(id) {
+            let idx = gameState.pazarCards.findIndex(c => c.id === id);
+            if (idx === -1) return;
+            let item = gameState.pazarCards[idx];
+            if (item.isSold) { showToast("Bu kart çoktan satıldı!", true); return; }
+            if (item.seller === gameState.player.username) {
+                showToast("Kendi kartınızı satın alamazsınız!", true);
+                return;
+            }
+            if (gameState.player.coin >= item.price) {
+                gameState.player.coin -= item.price;
+                gameState.player.cards.push({ ...item, id: 'pc-' + Math.random().toString(36).substr(2, 6) });
+                item.isSold = true;
+                playCoinSound();
+
+                // SATICIYA PARAYI EKLE (Fiyatın TAMAMI)
+                let seller = item.seller;
+                // Eğer satıcı oyuncu ise
+                if (seller === gameState.player.username) {
+                    gameState.player.coin += item.price;
+                    showToast(`Kartın satıldı! +${item.price} Coin kazandın!`);
+                } else {
+                    // Bot satıcıysa botun envanterine ekle
+                    if (!gameState.botInventories[seller]) gameState.botInventories[seller] = [];
+                    // Botun coinsi yok, sadece envanterine ekle
+                    showToast(`Kart satın alındı!`);
+                }
+
+                // Bekleyen satış varsa temizle
+                if (gameState.pendingSale && gameState.pendingSale.cardId === id) {
+                    gameState.pendingSale = null;
+                }
+
+                setTimeout(() => {
+                    gameState.pazarCards.splice(idx, 1);
+                    renderPazarUI();
+                }, 2000);
+                updateTopBarUI();
+                saveGameToLocalStorage();
+                checkAchievements();
+            } else {
+                showToast("Yetersiz Coin!", true);
+            }
+        }
+
+        // =============================================
+        // KULUÇKAHANE
+        // =============================================
+        function buyEggToIncubator(type, cost) {
+            if (gameState.player.coin < cost) { showToast("Yetersiz Coin!", true); return; }
+            if (gameState.incubatingEggs.length >= 3) { showToast("Kuluçka yuvaları dolu! (Maks 3)", true); return; }
+
+            let duration = { gizemli: 45, egzotik: 30, efsanevi: 20, nadir: 12, siradan: 6 } [type] || 10;
+            gameState.player.coin -= cost;
+            gameState.incubatingEggs.push({ type, timeLeft: duration, totalTime: duration });
+            updateTopBarUI();
+            renderIncubatorUI();
+            playCoinSound();
+            showToast("Yumurta kuluçkaya yatırıldı!");
+            saveGameToLocalStorage();
+        }
+
+        function updateIncubatorTimer() {
+            let changed = false;
+            gameState.incubatingEggs.forEach(egg => {
+                if (egg.timeLeft > 0) { egg.timeLeft--;
+                    changed = true; }
+            });
+            if (changed) renderIncubatorUI();
+        }
+
+        function renderIncubatorUI() {
+            let box = document.getElementById("incubator-container");
+            if (gameState.incubatingEggs.length === 0) {
+                box.innerHTML = `<p style="color:#6b7280; width:100%; text-align:center;">Şu an kuluçkada yumurta yok.</p>`;
+                return;
+            }
+            box.innerHTML = "";
+            gameState.incubatingEggs.forEach((egg, idx) => {
+                let div = document.createElement("div");
+                div.style.cssText =
+                    "background:#111827; padding:15px; border-radius:10px; border:2px solid #a855f7; text-align:center; min-width:130px;";
+                let emoji = { gizemli: '👁️', egzotik: '💎', efsanevi: '🔥', nadir: '🔮', siradan: '🥚' } [egg.type] ||
+                    '🥚';
+                if (egg.timeLeft > 0) {
+                    div.innerHTML = `<div style="font-size:2rem;">${emoji}</div>
+                        <div style="font-size:0.8rem; font-weight:bold; color:#a855f7;">${egg.type.toUpperCase()}</div>
+                        <div style="font-weight:bold; color:#fbbf24;">${egg.timeLeft}s</div>`;
+                } else {
+                    div.innerHTML = `<div style="font-size:2rem;">✨</div>
+                        <div style="font-size:0.8rem; font-weight:bold; color:#10b981;">HAZIR!</div>
+                        <button class="btn-action" style="padding:4px 8px; font-size:0.75rem; margin-top:5px;" onclick="claimHatchedEgg(${idx})">AÇ</button>`;
+                }
+                box.appendChild(div);
+            });
+        }
+
+        function claimHatchedEgg(idx) {
+            let egg = gameState.incubatingEggs[idx];
+            if (!egg || egg.timeLeft > 0) return;
+
+            let pool = ANIMAL_POOL.filter(a => a.rarity === egg.type);
+            if (pool.length === 0) pool = ANIMAL_POOL;
+            let animal = pool[Math.floor(Math.random() * pool.length)];
+
+            gameState.player.cards.push({ ...animal, id: 'pc-' + Math.random().toString(36).substr(2, 6) });
+            gameState.incubatingEggs.splice(idx, 1);
+
+            playEggSound();
+            renderIncubatorUI();
+            showToast(`Yumurtadan ${animal.name} çıktı! 🎉`);
+            saveGameToLocalStorage();
+            checkAchievements();
+        }
+
+        // =============================================
+        // KOLEKSİYON - POSEIDON EKLENDİ
+        // =============================================
+        function renderCollectionAlbum() {
+            let layers = {
+                gizemli: 'album-gizemli',
+                egzotik: 'album-egzotik',
+                efsanevi: 'album-efsanevi',
+                nadir: 'album-nadir',
+                siradan: 'album-siradan',
+                dinozor: 'album-dinozor'
+            };
+            Object.values(layers).forEach(id => document.getElementById(id).innerHTML = "");
+
+            let counts = {};
+            gameState.player.cards.forEach(c => counts[c.name] = (counts[c.name] || 0) + 1);
+
+            // Poseidon'u gizemli kartlara ekle
+            let allAnimals = [...ANIMAL_POOL];
+            // Eğer Poseidon varsa ekle
+            if (gameState.player.hasPoseidon) {
+                // Poseidon zaten envanterde olduğu için counts'ta var
+            }
+
+            let dinozorlar = ANIMAL_POOL.filter(a => a.name.includes("T-Rex") || a.name.includes("Brontosaurus") ||
+                a.name.includes("Velociraptor") || a.name.includes("Stegosaurus") || a.name.includes("Pterodactyl"));
+
+            // Normal hayvanları göster
+            ANIMAL_POOL.forEach(animal => {
+                let isDino = dinozorlar.includes(animal);
+                let gridId = isDino ? 'album-dinozor' : layers[animal.rarity];
+                let grid = document.getElementById(gridId);
+                if (!grid) return;
+
+                let ownedCount = counts[animal.name] || 0;
+                let div = document.createElement("div");
+                div.className = `card ${animal.rarity}`;
+                if (ownedCount === 0) div.style.opacity = "0.25";
+                div.innerHTML = `
+                    <div class="card-tag" style="background:#000; color:#fff;">Adet: ${ownedCount}</div>
+                    <div class="card-emoji-container">${getAnimalSymbol(animal.name)}</div>
+                    <div style="font-weight:900;">${animal.name}</div>
+                    <div class="card-stats">
+                        <span class="stat-atk">⚔️ ${animal.atk}</span>
+                        <span class="stat-def">🛡️ ${animal.def}</span>
+                    </div>
+                `;
+                grid.appendChild(div);
+            });
+
+            // Poseidon'u gizemli katmanına ekle (eğer sahipse)
+            if (gameState.player.hasPoseidon) {
+                let grid = document.getElementById('album-gizemli');
+                let div = document.createElement("div");
+                div.className = "card gizemli";
+                div.innerHTML = `
+                    <div class="card-tag" style="background:#000; color:#fff;">Adet: 1</div>
+                    <div class="card-emoji-container" style="border-color:#06b6d4; box-shadow:0 0 30px rgba(6,182,212,0.5);">🧜‍♂️</div>
+                    <div style="font-weight:900; color:#06b6d4;">POSEIDON</div>
+                    <div class="card-stats">
+                        <span class="stat-atk">⚔️ 100</span>
+                        <span class="stat-def">🛡️ 100</span>
+                    </div>
+                    <div style="font-size:0.7rem; color:#fbbf24;">👑 En Güçlü Kart</div>
+                `;
+                grid.appendChild(div);
+            }
+        }
+
+        // =============================================
+        // SAVAŞ ALANI
+        // =============================================
+        function setupBattleEnemyOptions() {
+            let sel = document.getElementById("select-battle-opponent");
+            sel.innerHTML = "";
+            BOT_NAMES.forEach((b, i) => {
+                let op = document.createElement("option");
+                op.value = i;
+                op.innerText = b + " (Güç: " + (70 + (i % 5) * 4) + ")";
+                sel.appendChild(op);
+            });
+            setupBattleEnemy();
+        }
+
+        function setupBattleEnemy() {
+            let idx = document.getElementById("select-battle-opponent").value || 0;
+            let name = BOT_NAMES[idx] || BOT_NAMES[0];
+            let animal = ANIMAL_POOL[Math.floor(Math.random() * ANIMAL_POOL.length)];
+            currentBattleEnemy = { seller: name, ...animal };
+
+            let slot = document.getElementById("battle-enemy-slot");
+            slot.innerHTML = `<div class="card ${currentBattleEnemy.rarity}" style="width:100%;">
+                <div style="font-size:2.2rem;">${getAnimalSymbol(currentBattleEnemy.name)}</div>
+                <div style="font-weight:bold;">${currentBattleEnemy.name}</div>
+                <div style="font-size:0.7rem; color:#fbbf24;">Sahibi: ${currentBattleEnemy.seller}</div>
+            </div>`;
+            document.getElementById("battle-chat-box").innerHTML =
+                `<div class="chat-msg system">⚔️ Rakip ${name} savaşa hazır!</div>`;
+        }
+
+        function renderBattleInventory() {
+            let pool = document.getElementById("battle-inventory-pool");
+            pool.innerHTML = "";
+            gameState.player.cards.forEach((card, idx) => {
+                let m = document.createElement("div");
+                m.className = "mini-trade-card" + (selectedBattleInvIndex === idx ? " active" : "");
+                if (selectedBattleInvIndex === idx) m.style.borderColor = "#ef4444";
+                m.innerHTML =
+                    `<div style="font-size:1.2rem;">${getAnimalSymbol(card.name)}</div><div>${card.name}</div>`;
+                m.onclick = () => { selectedBattleInvIndex = idx;
+                    renderBattleInventory();
+                    selectBattleCard(idx); };
+                pool.appendChild(m);
+            });
+        }
+
+        function selectBattleCard(idx) {
+            let card = gameState.player.cards[idx];
+            let slot = document.getElementById("battle-my-slot");
+            slot.innerHTML = `<div class="card ${card.rarity}" style="width:100%;">
+                <div style="font-size:2.2rem;">${getAnimalSymbol(card.name)}</div>
+                <div style="font-weight:bold;">${card.name}</div>
+                <div style="font-size:0.7rem; color:#06b6d4;">Senin Seçimin</div>
+            </div>`;
+        }
+
+        function startCardBattleSimulation() {
+            if (selectedBattleInvIndex === null) { showToast("Savaş için bir kart seç!", true); return; }
+            let myCard = gameState.player.cards[selectedBattleInvIndex];
+            let enCard = currentBattleEnemy;
+            let box = document.getElementById("battle-chat-box");
+
+            box.innerHTML += `<div class="chat-msg me">⚔️ ${myCard.name} saldırıyor! (ATK: ${myCard.atk})</div>`;
+            setTimeout(() => {
+                box.innerHTML += `<div class="chat-msg them">🛡️ ${enCard.seller} savunuyor! (DEF: ${enCard.def})</div>`;
+                box.scrollTop = box.scrollHeight;
+            }, 800);
+
+            setTimeout(() => {
+                let myScore = myCard.atk + Math.floor(Math.random() * 20);
+                let enScore = enCard.def + Math.floor(Math.random() * 20);
+                if (myScore >= enScore) {
+                    let reward = { gizemli: 80, egzotik: 60, efsanevi: 45, nadir: 30, siradan: 15 } [myCard.rarity] ||
+                    20;
+                    gameState.player.coin += reward;
+                    playCoinSound();
+                    box.innerHTML += `<div class="chat-msg developer">🏆 ZAFER! +${reward} Coin!</div>`;
+                    showToast("Savaşı Kazandın!");
+                } else {
+                    box.innerHTML += `<div class="chat-msg admin-banner">❌ BOZGUN! ${enCard.seller} kazandı.</div>`;
+                    showToast("Savaşı Kaybettin!", true);
+                }
+                box.scrollTop = box.scrollHeight;
+                updateTopBarUI();
+                saveGameToLocalStorage();
+                checkAchievements();
+            }, 1800);
+        }
+
+        // =============================================
+        // TAKAS MASASI
+        // =============================================
+        function setupLobbyPlayers() {
+            let list = document.getElementById("lobby-players-list");
+            list.innerHTML = "";
+            let filtered = BOT_NAMES.filter(n => !n.includes("Admin"));
+            filtered.forEach(name => {
+                let div = document.createElement("div");
+                div.className = "lobby-player-card";
+                div.innerHTML =
+                    `<span>🟢 ${name}</span><button class="btn-action" style="margin:0; width:auto; padding:5px 12px; font-size:0.8rem;" onclick="startTradeWithBot('${name}')">Masa Kur</button>`;
+                list.appendChild(div);
+            });
+        }
+
+        function startTradeWithBot(name) {
+            activeTradeBot = name;
+            playerTradeSlots = [];
+            botTradeSlots = [];
+            document.getElementById("trade-desk").style.display = "block";
+            document.getElementById("trade-with-title").innerText = `🤝 ${name} ile Takas`;
+
+            let animal = ANIMAL_POOL[Math.floor(Math.random() * ANIMAL_POOL.length)];
+            botTradeSlots.push(animal);
+
+            document.getElementById("trade-chat-box").innerHTML =
+                `<div class="chat-msg them">[${name}]: Selam! Kart koy, bakalım.</div>`;
+            renderTradeDeskUI();
+        }
+
+        function renderTradeInventory() {
+            let pool = document.getElementById("trade-inventory-pool");
+            pool.innerHTML = "";
+            gameState.player.cards.forEach((card, idx) => {
+                let m = document.createElement("div");
+                m.className = "mini-trade-card";
+                m.innerHTML =
+                    `<div style="font-size:1.2rem;">${getAnimalSymbol(card.name)}</div><div>${card.name}</div>`;
+                m.onclick = () => { addCardToTradeSlot(idx); };
+                pool.appendChild(m);
+            });
+        }
+
+        function addCardToTradeSlot(idx) {
+            if (playerTradeSlots.length >= 1) { showToast("Masa slotu dolu!", true); return; }
+            let card = gameState.player.cards[idx];
+            playerTradeSlots.push({ cardData: card, originalIndex: idx });
+            renderTradeDeskUI();
+        }
+
+        function renderTradeDeskUI() {
+            let pSlot = document.getElementById("player-trade-slots");
+            pSlot.innerHTML = "";
+            playerTradeSlots.forEach(slot => {
+                let d = document.createElement("div");
+                d.className = `mini-trade-card ${slot.cardData.rarity}`;
+                d.innerHTML =
+                    `<div>${getAnimalSymbol(slot.cardData.name)}</div><div>${slot.cardData.name}</div>`;
+                d.onclick = () => { playerTradeSlots = [];
+                    renderTradeDeskUI(); };
+                pSlot.appendChild(d);
+            });
+
+            let bSlot = document.getElementById("bot-trade-slots");
+            bSlot.innerHTML = "";
+            botTradeSlots.forEach(card => {
+                let d = document.createElement("div");
+                d.className = `mini-trade-card ${card.rarity}`;
+                d.innerHTML = `<div>${getAnimalSymbol(card.name)}</div><div>${card.name}</div>`;
+                bSlot.appendChild(d);
+            });
+            renderTradeInventory();
+        }
+
+        function actionConfirmTrade() {
+            if (playerTradeSlots.length === 0) { showToast("Masaya kart koy!", true); return; }
+            let chat = document.getElementById("trade-chat-box");
+            chat.innerHTML += `<div class="chat-msg me">✅ Takas onaylandı.</div>`;
+
+            setTimeout(() => {
+                let myCardRar = playerTradeSlots[0].cardData.rarity;
+                let botCardRar = botTradeSlots[0].rarity;
+                let accept = !(botCardRar === 'gizemli' && myCardRar !== 'gizemli');
+
+                if (accept) {
+                    let myActualIdx = playerTradeSlots[0].originalIndex;
+                    gameState.player.cards.splice(myActualIdx, 1);
+                    let newCard = botTradeSlots[0];
+                    gameState.player.cards.push({ ...newCard, id: 'pc-' + Math.random().toString(36).substr(2, 6) });
+                    chat.innerHTML += `<div class="chat-msg developer">[${activeTradeBot}]: Takas tamam! ✔️</div>`;
+                    playCoinSound();
+                    showToast("Takas Başarılı!");
+                } else {
+                    chat.innerHTML += `<div class="chat-msg admin-banner">[${activeTradeBot}]: Takas reddedildi. ❌</div>`;
+                    showToast("Takas Reddedildi!", true);
+                }
+                playerTradeSlots = [];
+                botTradeSlots = [];
+                renderTradeInventory();
+                saveGameToLocalStorage();
+                checkAchievements();
+            }, 1200);
+        }
+
+        function actionCancelTrade() {
+            showToast("Takas iptal edildi.");
+            document.getElementById("trade-desk").style.display = "none";
+            playerTradeSlots = [];
+            botTradeSlots = [];
+        }
+
+        // =============================================
+        // KAZI KAZAN
+        // =============================================
+        let scratchItems = [];
+        let scratchClicks = 0;
+
+        function initScratchGrid() {
+            let grid = document.getElementById("scratch-grid-element");
+            grid.innerHTML = "";
+            scratchClicks = 0;
+
+            let win = Math.random() < 0.35;
+            if (win) {
+                scratchItems = ["🪙", "🪙", "🪙", "❌", "💎", "❌", "🪙", "❌", "💎"];
+            } else {
+                scratchItems = ["🪙", "❌", "💎", "❌", "🪙", "❌", "💎", "❌", "❌"];
+            }
+            scratchItems.sort(() => Math.random() - 0.5);
+
+            for (let i = 0; i < 9; i++) {
+                let cell = document.createElement("div");
+                cell.className = "scratch-cell";
+                cell.innerText = "?";
+                cell.onclick = () => handleScratchClick(cell, i);
+                grid.appendChild(cell);
+            }
+        }
+
+        function handleScratchClick(cell, index) {
+            if (gameState.scratchData.isLocked || cell.classList.contains("scratched")) return;
+            cell.classList.add("scratched");
+            cell.innerText = scratchItems[index];
+            scratchClicks++;
+
+            if (scratchClicks === 3) {
+                gameState.scratchData.isLocked = true;
+                gameState.scratchData.endTime = Date.now() + 5 * 60 * 1000;
+                setTimeout(() => {
+                    let cells = document.querySelectorAll(".scratch-cell");
+                    let coinCount = 0;
+                    cells.forEach((c, i) => {
+                        c.classList.add("scratched");
+                        c.innerText = scratchItems[i];
+                        if (scratchItems[i] === "🪙") coinCount++;
+                    });
+                    if (coinCount >= 3) {
+                        gameState.player.coin += 500;
+                        playCoinSound();
+                        showToast("TEBRİKLER! +500 Coin!");
+                    } else {
+                        showToast("Bu sefer olmadı!", true);
+                    }
+                    updateTopBarUI();
+                    document.getElementById("scratch-cooldown-area").style.display = "block";
+                    saveGameToLocalStorage();
+                    checkAchievements();
+                }, 500);
+            }
+        }
+
+        function updateScratchCooldown() {
+            if (!gameState.scratchData.isLocked) return;
+            let diff = gameState.scratchData.endTime - Date.now();
+            if (diff <= 0) {
+                gameState.scratchData.isLocked = false;
+                document.getElementById("scratch-cooldown-area").style.display = "none";
+                initScratchGrid();
+                saveGameToLocalStorage();
+            } else {
+                document.getElementById("scratch-cooldown-area").style.display = "block";
+                let min = Math.floor(diff / 60000);
+                let sec = Math.floor((diff % 60000) / 1000);
+                document.getElementById("scratch-cooldown-timer").innerText =
+                    (min < 10 ? "0" : "") + min + ":" + (sec < 10 ? "0" : "") + sec;
+            }
+        }
+
+        // =============================================
+        // GLOBAL CHAT + YAPAY ZEKA ADMIN
+        // =============================================
+        function sendGlobalMessage() {
+            let inp = document.getElementById("input-global-msg");
+            let text = inp.value.trim();
+            if (!text) return;
+
+            addGlobalChatMessage(gameState.player.username, text, "yapimci");
+            inp.value = "";
+
+            let isSwear = SWEAR_WORDS.some(w => text.toLowerCase().includes(w));
+            if (isSwear) {
+                setTimeout(() => {
+                    let admin = BOT_NAMES.find(n => n.includes("Admin")) || "Admin_Ahmet";
+                    addGlobalChatMessage(admin, `⚠️ ${gameState.player.username}, küfür kullanmayın! Uyarı!`,
+                        "admin-banner");
+                }, 500);
+            }
+
+            setTimeout(() => {
+                let admins = BOT_NAMES.filter(n => n.includes("Admin"));
+                let admin = admins[Math.floor(Math.random() * admins.length)];
+
+                let responseType = "greeting";
+                if (text.includes("yardım") || text.includes("yardim") || text.includes("nasıl")) {
+                    responseType = "help";
+                } else if (text.includes("oyun") || text.includes("kart") || text.includes("savaş")) {
+                    responseType = "game";
+                } else if (text.includes("takas") || text.includes("değiş")) {
+                    responseType = "trade";
+                } else if (isSwear) {
+                    responseType = "warn";
+                }
+
+                let responses = {
+                    greeting: [
+                        "Selam @{user}! Hoş geldin! Nasılsın?",
+                        "@{user}, merhaba! Sohbete katıldığın için teşekkürler.",
+                        "@{user} selam! Oyun keyifli geçiyor mu?"
+                    ],
+                    help: [
+                        "@{user}, yardıma ihtiyacın var mı?",
+                        "@{user}, sorununu dinleyebilirim.",
+                        "@{user}, ne konuda yardımcı olabilirim?"
+                    ],
+                    game: [
+                        "@{user}, oyun çok güzel ilerliyor!",
+                        "@{user}, yeni kartlar çok iyi görünüyor.",
+                        "@{user}, savaş alanında ne durumdasın?"
+                    ],
+                    warn: [
+                        "@{user}, lütfen kurallara uyalım!",
+                        "@{user}, uyarı! Sohbet kurallarını hatırlatırım.",
+                        "@{user}, dikkatli olalım lütfen."
+                    ],
+                    trade: [
+                        "@{user}, takas masasında aktif misin?",
+                        "@{user}, kart takası yapmak ister misin?"
+                    ]
+                };
+                let msg = (responses[responseType] || responses.greeting)[Math.floor(Math.random() * 3)].replace(/{user}/g,
+                    gameState.player.username);
+                addGlobalChatMessage(admin, msg, "admin-banner");
+            }, 1200);
+
+            setTimeout(() => {
+                let bot = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+                if (bot.includes("Admin")) return;
+                let response = AI_CHAT_RESPONSES[Math.floor(Math.random() * AI_CHAT_RESPONSES.length)];
+                addGlobalChatMessage(bot, `@${gameState.player.username} ${response}`, "them");
+            }, 2500);
+        }
+
+        function addGlobalChatMessage(sender, msg, type) {
+            let box = document.getElementById("global-chat-messages");
+            if (!box) return;
+            let div = document.createElement("div");
+            div.className = `chat-msg ${type}`;
+            div.innerHTML = `<strong>${sender}:</strong> ${msg}`;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+
+            if (box.children.length > 200) {
+                box.removeChild(box.children[0]);
+            }
+        }
+
+        function simulateGlobalChatActivity() {
+            if (!document.getElementById("panel-global-chat").classList.contains("active")) return;
+            if (Math.random() < 0.5) return;
+
+            let sender = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+
+            if (sender.includes("Admin")) {
+                let topics = [
+                    "Sohbet güzel gidiyor, herkese iyi eğlenceler!",
+                    "Kurallara uyun arkadaşlar, hepimiz eğlenelim.",
+                    "Yeni kartlar geliyor, heyecanlı mısınız?",
+                    "Bugün hava çok güzel, oyun keyifli.",
+                    "Bir sorununuz varsa lütfen yazın.",
+                    "Poseidon eventine katılmayı unutmayın!",
+                    "Antik sandıkta büyük ödüller var!"
+                ];
+                addGlobalChatMessage(sender, topics[Math.floor(Math.random() * topics.length)], "admin-banner");
+                return;
+            }
+
+            let msg = AI_CHAT_RESPONSES[Math.floor(Math.random() * AI_CHAT_RESPONSES.length)];
+            addGlobalChatMessage(sender, msg, "them");
+        }
+
+        // =============================================
+        // KÜFÜR BAN SİSTEMİ
+        // =============================================
+        function checkForSwearWords() {
+            let messages = document.querySelectorAll("#global-chat-messages .chat-msg");
+            if (messages.length === 0) return;
+
+            let recentMsgs = Array.from(messages).slice(-5);
+            for (let msg of recentMsgs) {
+                let text = msg.innerText || "";
+                let isSwear = SWEAR_WORDS.some(w => text.toLowerCase().includes(w));
+
+                if (isSwear && !text.includes("⚠️") && !text.includes("Uyarı") && !text.includes("banlandı")) {
+                    let sender = text.split(":")[0] || "Bilinmeyen";
+
+                    if (sender.includes("Admin") || sender.includes(gameState.player.username)) continue;
+
+                    if (!gameState.bannedPlayers.includes(sender)) {
+                        gameState.bannedPlayers.push(sender);
+
+                        let banner = BOT_NAMES.find(n => n.includes("Admin")) || "Admin_Ahmet";
+                        addGlobalChatMessage(banner, `🚫 ${sender} küfürden dolayı banlandı!`, "admin-banner");
+
+                        let newName = "Yeni_" + Math.random().toString(36).substr(2, 4);
+                        BOT_NAMES.push(newName);
+                        let idx = BOT_NAMES.indexOf(sender);
+                        if (idx > -1) BOT_NAMES.splice(idx, 1);
+
+                        setupLobbyPlayers();
+                        renderPlayerTable();
+                        saveGameToLocalStorage();
+                        showToast(`${sender} banlandı! Yerine ${newName} geldi.`);
+                        break;
+                    }
+                }
+            }
+        }
+
+        // =============================================
+        // OYUNCU TABLOSU
+        // =============================================
+        function renderPlayerTable() {
+            let tbody = document.getElementById("player-table-body");
+            if (!tbody) return;
+
+            tbody.innerHTML = "";
+
+            let allPlayers = [...BOT_NAMES];
+            let playerExists = allPlayers.some(p => p === gameState.player.username);
+            if (!playerExists) {
+                allPlayers.unshift(gameState.player.username);
+            } else {
+                let idx = allPlayers.indexOf(gameState.player.username);
+                if (idx > -1) allPlayers.splice(idx, 1);
+                allPlayers.unshift(gameState.player.username);
+            }
+
+            allPlayers.forEach((name, index) => {
+                let tr = document.createElement("tr");
+
+                let isYapimci = name === gameState.player.username && gameState.player.isYapimci;
+                let isBanned = gameState.bannedPlayers.includes(name);
+                let isAdmin = name.includes("Admin");
+
+                let statusText = isBanned ? "🔴 Banlı" : "🟢 Çevrimiçi";
+                let statusClass = isBanned ? "status-offline" : "status-online";
+
+                let nameDisplay = name;
+                if (isYapimci) nameDisplay += " 👑";
+                if (isAdmin) nameDisplay += " 🛡️";
+
+                let banButton = "";
+                if (!isBanned && !isAdmin && !isYapimci) {
+                    banButton = `<button class="ban-btn" onclick="banPlayer('${name}')">🚫 Banla</button>`;
+                } else if (isBanned) {
+                    banButton = `<button class="ban-btn" style="background:#10b981;" onclick="unbanPlayer('${name}')">✅ Geri Al</button>`;
+                }
+
+                tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${nameDisplay}</td>
+                    <td>${isBanned ? '-' : Math.floor(Math.random() * 500) + 50} 🪙</td>
+                    <td class="${statusClass}">${statusText}</td>
+                    <td>${banButton}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function banPlayer(name) {
+            if (gameState.player.isYapimci || name.includes("Admin")) {
+                if (gameState.bannedPlayers.includes(name)) {
+                    showToast(`${name} zaten banlı!`, true);
+                    return;
+                }
+
+                gameState.bannedPlayers.push(name);
+
+                let newName = "Yeni_" + Math.random().toString(36).substr(2, 4);
+                BOT_NAMES.push(newName);
+                let idx = BOT_NAMES.indexOf(name);
+                if (idx > -1) BOT_NAMES.splice(idx, 1);
+
+                addGlobalChatMessage("Sistem", `🚫 ${name} banlandı! Yerine ${newName} geldi.`, "system");
+
+                setupLobbyPlayers();
+                renderPlayerTable();
+                saveGameToLocalStorage();
+                showToast(`${name} banlandı!`);
+            } else {
+                showToast("Sadece Yapımcı ve Adminler banlayabilir!", true);
+            }
+        }
+
+        function unbanPlayer(name) {
+            let idx = gameState.bannedPlayers.indexOf(name);
+            if (idx > -1) {
+                gameState.bannedPlayers.splice(idx, 1);
+                BOT_NAMES.push(name);
+                renderPlayerTable();
+                saveGameToLocalStorage();
+                showToast(`${name} banı kaldırıldı!`);
+            }
+        }
+
+        // =============================================
+        // BAŞARIMLAR
+        // =============================================
+        function renderAchievements() {
+            let container = document.getElementById("achievement-container");
+            if (!container) return;
+            container.innerHTML = "";
+
+            ACHIEVEMENTS.forEach(ach => {
+                let unlocked = gameState.player.achievements && gameState.player.achievements.includes(ach.id);
+                let div = document.createElement("div");
+                div.className = `achievement-card${unlocked ? ' unlocked' : ''}`;
+                div.innerHTML = `
+                    <div class="ach-icon">${ach.icon}</div>
+                    <div class="ach-name">${ach.name}</div>
+                    <div class="ach-desc">${ach.desc}</div>
+                    <div class="ach-reward">🎁 ${ach.reward} Gold</div>
+                    ${unlocked ? '<div style="color:#10b981;">✅ Tamamlandı!</div>' : '<div style="color:#9ca3af;">🔒 Kilitli</div>'}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function checkAchievements() {
+            let player = gameState.player;
+            let unlocked = player.achievements || [];
+            let newUnlocked = [];
+
+            if (player.cards.length >= 1 && !unlocked.includes("ach_first_card")) {
+                newUnlocked.push("ach_first_card");
+                player.gold += 10;
+                playCoinSound();
+                showToast("🏅 Başarım: İlk Kart! +10 Gold");
+            }
+            if (player.cards.length >= 10 && !unlocked.includes("ach_10_cards")) {
+                newUnlocked.push("ach_10_cards");
+                player.gold += 25;
+                playCoinSound();
+                showToast("🏅 Başarım: Koleksiyoncu! +25 Gold");
+            }
+            if (player.cards.length >= 30 && !unlocked.includes("ach_30_cards")) {
+                newUnlocked.push("ach_30_cards");
+                player.gold += 50;
+                playCoinSound();
+                showToast("🏅 Başarım: Usta Koleksiyoncu! +50 Gold");
+            }
+            if (player.coin >= 100 && !unlocked.includes("ach_100_coin")) {
+                newUnlocked.push("ach_100_coin");
+                player.gold += 15;
+                playCoinSound();
+                showToast("🏅 Başarım: Zengin Başlangıç! +15 Gold");
+            }
+            if (player.coin >= 500 && !unlocked.includes("ach_500_coin")) {
+                newUnlocked.push("ach_500_coin");
+                player.gold += 40;
+                playCoinSound();
+                showToast("🏅 Başarım: Coin Baronu! +40 Gold");
+            }
+            if (player.cards.some(c => c.rarity === "gizemli" || c.rarity === "egzotik") && !unlocked.includes(
+                    "ach_egg_hatch")) {
+                newUnlocked.push("ach_egg_hatch");
+                player.gold += 15;
+                playCoinSound();
+                showToast("🏅 Başarım: Yumurta Ustası! +15 Gold");
+            }
+            if (player.hasPoseidon && !unlocked.includes("ach_poseidon")) {
+                newUnlocked.push("ach_poseidon");
+                player.gold += 100;
+                playCoinSound();
+                showToast("🏅 Başarım: Poseidon'un Sahibi! +100 Gold");
+            }
+
+            if (newUnlocked.length > 0) {
+                player.achievements = [...unlocked, ...newUnlocked];
+                updateTopBarUI();
+                saveGameToLocalStorage();
+                renderAchievements();
+            }
+        }
+
+        // =============================================
+        // POSEIDON EVENTİ - DÜZELTİLDİ
+        // =============================================
+        function updatePoseidonUI() {
+            let gizemli = gameState.player.poseidonDonated?.gizemli || 0;
+            let efsanevi = gameState.player.poseidonDonated?.efsanevi || 0;
+            document.getElementById("poseidon-gizemli").innerText = gizemli;
+            document.getElementById("poseidon-efsanevi").innerText = efsanevi;
+
+            let durum = document.getElementById("poseidon-durum");
+            if (gameState.player.hasPoseidon) {
+                durum.innerHTML = "✅ <span style='color:#10b981;'>Poseidon'a sahipsin! 🌊</span>";
+                durum.style.color = "#10b981";
+            } else if (gizemli >= 2 && efsanevi >= 3) {
+                durum.innerHTML = "🎉 <span style='color:#fbbf24;'>Tebrikler! Poseidon'u kazanabilirsin! Hemen bağışla!</span>";
+                durum.style.color = "#fbbf24";
+            } else {
+                durum.innerHTML =
+                    `📌 ${2 - gizemli} Gizemli ve ${3 - efsanevi} Efsanevi kart daha bağışla! (Bağışlanan kartlar gider)`;
+                durum.style.color = "#9ca3af";
+            }
+        }
+
+        function donateCardsToPoseidon() {
+            if (gameState.player.hasPoseidon) {
+                showToast("Zaten Poseidon'a sahipsin!", true);
+                return;
+            }
+
+            let gizemli = gameState.player.poseidonDonated?.gizemli || 0;
+            let efsanevi = gameState.player.poseidonDonated?.efsanevi || 0;
+
+            let gizemliKartlar = gameState.player.cards.filter(c => c.rarity === "gizemli");
+            let efsaneviKartlar = gameState.player.cards.filter(c => c.rarity === "efsanevi");
+
+            let gizemliIhtiyac = 2 - gizemli;
+            let efsaneviIhtiyac = 3 - efsanevi;
+
+            if (gizemliKartlar.length < gizemliIhtiyac || efsaneviKartlar.length < efsaneviIhtiyac) {
+                showToast(`Yeterli kartın yok! ${gizemliIhtiyac} Gizemli, ${efsaneviIhtiyac} Efsanevi kart gerekli!`, true);
+                return;
+            }
+
+            // Kartları bağışla (kaldır)
+            for (let i = 0; i < gizemliIhtiyac; i++) {
+                let idx = gameState.player.cards.findIndex(c => c.rarity === "gizemli");
+                if (idx > -1) gameState.player.cards.splice(idx, 1);
+            }
+            for (let i = 0; i < efsaneviIhtiyac; i++) {
+                let idx = gameState.player.cards.findIndex(c => c.rarity === "efsanevi");
+                if (idx > -1) gameState.player.cards.splice(idx, 1);
+            }
+
+            gameState.player.poseidonDonated.gizemli = 2;
+            gameState.player.poseidonDonated.efsanevi = 3;
+
+            // Poseidon'u envantere ekle
+            gameState.player.hasPoseidon = true;
+            gameState.player.cards.push({
+                name: "Poseidon",
+                rarity: "gizemli",
+                atk: 100,
+                def: 100,
+                id: 'poseidon-' + Math.random().toString(36).substr(2, 6)
+            });
+
+            playCoinSound();
+            showToast("🌊 TEBRİKLER! Poseidon'u kazandın! En güçlü kart senin!");
+            addGlobalChatMessage("Sistem", `🌊 ${gameState.player.username} Poseidon'u kazandı! Tebrikler!`, "system");
+
+            updatePoseidonUI();
+            updateTopBarUI();
+            saveGameToLocalStorage();
+            checkAchievements();
+        }
+
+        function poseidonCoinDistribution() {
+            if (gameState.player.hasPoseidon) {
+                gameState.player.coin += 100;
+                updateTopBarUI();
+                saveGameToLocalStorage();
+                showToast("🌊 Poseidon sana 100 Coin verdi!");
+                addGlobalChatMessage("Sistem", `🌊 Poseidon, ${gameState.player.username}'a 100 Coin verdi!`, "system");
+            }
+        }
+
+        // =============================================
+        // ANTİK SANDIK
+        // =============================================
+        function openAncientChest() {
+            if (gameState.player.coin < 500) {
+                showToast("Yetersiz Coin! 500 Coin gerekli!", true);
+                return;
+            }
+
+            if (gameState.chestUsed) {
+                showToast("Sandık zaten açıldı! Yenilenmesini bekle.", true);
+                return;
+            }
+
+            gameState.player.coin -= 500;
+            playChestSound();
+
+            let weightedRewards = [
+                { type: "kart", rarity: "efsanevi", weight: 25 },
+                { type: "kart", rarity: "egzotik", weight: 20 },
+                { type: "kart", rarity: "gizemli", weight: 15 },
+                { type: "kart", rarity: "gizemli", name: "Poseidon", weight: 5 },
+                { type: "bomba", name: "💣 BOMBA!", weight: 35 }
+            ];
+
+            let totalWeight = weightedRewards.reduce((sum, r) => sum + r.weight, 0);
+            let random = Math.random() * totalWeight;
+            let selected = weightedRewards[0];
+            let cumWeight = 0;
+            for (let r of weightedRewards) {
+                cumWeight += r.weight;
+                if (random <= cumWeight) { selected = r; break; }
+            }
+
+            let resultDiv = document.getElementById("chest-result");
+
+            if (selected.type === "bomba") {
+                resultDiv.innerHTML = "💥 <span style='color:#ef4444;'>BOMBA! Hiçbir şey alamadın!</span>";
+                showToast("💥 Sandıktan BOMBA çıktı! Kaybettin!", true);
+                addGlobalChatMessage("Sistem", `💥 ${gameState.player.username} sandıktan BOMBA çıkardı!`, "system");
+            } else {
+                let animal;
+                if (selected.name === "Poseidon") {
+                    if (gameState.player.hasPoseidon) {
+                        resultDiv.innerHTML = "😅 <span style='color:#fbbf24;'>Zaten Poseidon'un var! 100 Coin geri!</span>";
+                        gameState.player.coin += 100;
+                        showToast("Zaten Poseidon'un var! 100 Coin geri verildi.");
+                        updateTopBarUI();
+                        saveGameToLocalStorage();
+                        return;
+                    }
+                    gameState.player.hasPoseidon = true;
+                    gameState.player.cards.push({
+                        name: "Poseidon",
+                        rarity: "gizemli",
+                        atk: 100,
+                        def: 100,
+                        id: 'poseidon-' + Math.random().toString(36).substr(2, 6)
+                    });
+                    resultDiv.innerHTML = "🌊 <span style='color:#06b6d4;font-weight:bold;'>POSEIDON ÇIKTI! En güçlü kart senin!</span>";
+                    showToast("🌊 POSEIDON KAZANDIN!");
+                    addGlobalChatMessage("Sistem", `🌊 ${gameState.player.username} sandıktan POSEIDON çıkardı!`, "system");
+                    checkAchievements();
+                } else {
+                    let pool = ANIMAL_POOL.filter(a => a.rarity === selected.rarity);
+                    if (pool.length === 0) pool = ANIMAL_POOL;
+                    animal = pool[Math.floor(Math.random() * pool.length)];
+                    gameState.player.cards.push({ ...animal, id: 'pc-' + Math.random().toString(36).substr(2, 6) });
+                    resultDiv.innerHTML =
+                        `🎉 <span style='color:#10b981;font-weight:bold;'>${animal.name} (${selected.rarity.toUpperCase()}) çıktı!</span>`;
+                    showToast(`🎉 ${animal.name} kazandın!`);
+                    addGlobalChatMessage("Sistem", `🎉 ${gameState.player.username} sandıktan ${animal.name} çıkardı!`,
+                        "system");
+                }
+            }
+
+            gameState.chestUsed = true;
+            updateTopBarUI();
+            saveGameToLocalStorage();
+
+            setTimeout(() => {
+                gameState.chestUsed = false;
+                document.getElementById("chest-result").innerHTML = "🔄 Sandık yenilendi! Tekrar açabilirsin.";
+                showToast("Sandık yenilendi!");
+            }, 300000);
+        }
+
+        // =============================================
+        // LİDERLİK TABLOSU - YAPIMCI EKLENDİ
+        // =============================================
+        function updateLeaderboard() {
+            let container = document.getElementById("leaderboard-container");
+            if (!container) return;
+
+            // Yapımcıyı ekle (HER ZAMAN)
+            let existing = gameState.leaderboard.find(l => l.name === gameState.player.username);
+            if (existing) {
+                existing.coin = gameState.player.coin;
+                existing.isYapimci = true;
+            } else {
+                gameState.leaderboard.push({ 
+                    name: gameState.player.username, 
+                    coin: gameState.player.coin, 
+                    isYapimci: true 
+                });
+            }
+
+            // Adminleri ekle
+            BOT_NAMES.forEach(name => {
+                if (!gameState.leaderboard.find(l => l.name === name)) {
+                    let randomCoin = Math.floor(Math.random() * 300) + 50;
+                    let isAdmin = name.includes("Admin");
+                    gameState.leaderboard.push({ name, coin: randomCoin, isAdmin: isAdmin });
+                }
+            });
+
+            gameState.leaderboard.sort((a, b) => b.coin - a.coin);
+            saveGameToLocalStorage();
+
+            container.innerHTML = "";
+            gameState.leaderboard.slice(0, 15).forEach((item, index) => {
+                let div = document.createElement("div");
+                let isMe = item.name === gameState.player.username;
+                div.className = "leaderboard-item" + (isMe ? " me" : "");
+
+                let medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `#${index + 1}`;
+                let crown = item.isYapimci ? " 👑" : "";
+                let admin = item.isAdmin ? " 🛡️" : "";
+
+                div.innerHTML = `
+                    <span class="rank">${medal}</span>
+                    <span class="name">${item.name}${crown}${admin}</span>
+                    <span class="score">${item.coin} 🪙</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        window.addEventListener('resize', function() {
+            let toggle = document.getElementById('menuToggle');
+            if (window.innerWidth <= 768) {
+                toggle.style.display = 'block';
+            } else {
+                toggle.style.display = 'none';
+                document.getElementById('side-menu').classList.remove('open');
+                document.getElementById('menu-overlay').classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
